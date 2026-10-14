@@ -15,9 +15,9 @@ beforeEach(function () {
     $this->seed(AccountSeeder::class);
     $this->seed(SystemSettingSeeder::class);
 
-    $this->admin = User::where('email', 'admin@example.com')->firstOrFail();
-    $this->accountant = User::where('email', 'accountant@example.com')->firstOrFail();
-    $this->member = User::where('email', 'arjay.ramos@example.com')->firstOrFail();
+    $this->admin = User::where('email', 'cooperative-fixture+admin@gmail.com')->firstOrFail();
+    $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
+    $this->member = User::where('email', 'cooperative-fixture+arjay.ramos@gmail.com')->firstOrFail();
 
     $this->mainBranch = Branch::where('code', 'BR000001')->firstOrFail();
     $this->officeBranch = Branch::where('code', 'BR000002')->firstOrFail();

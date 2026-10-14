@@ -9,8 +9,8 @@ beforeEach(function () {
     $this->seed(SpatieRolePermissionSeeder::class);
     $this->seed(UserSeeder::class);
 
-    $this->admin = User::where('email', 'admin@example.com')->firstOrFail();
-    $this->accountant = User::where('email', 'accountant@example.com')->firstOrFail();
+    $this->admin = User::where('email', 'cooperative-fixture+admin@gmail.com')->firstOrFail();
+    $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
 });
 
 function archivedMemberFactory(string $email): User
