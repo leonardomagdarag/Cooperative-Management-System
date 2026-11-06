@@ -21,12 +21,6 @@ export const TEST_USERS = {
     name: 'Jasmin Latayan',
     role: 'accountant',
   },
-  loan: {
-    email: 'cooperative-fixture+loan@gmail.com',
-    password: 'password',
-    name: 'Leanard Guiriba',
-    role: 'loan',
-  },
   chairman: {
     email: 'cooperative-fixture+chairman@gmail.com',
     password: 'password',
