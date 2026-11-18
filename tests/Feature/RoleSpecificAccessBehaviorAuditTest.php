@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->admin = User::where('email', 'cooperative-fixture+admin@gmail.com')->firstOrFail();
     $this->manager = User::where('email', 'cooperative-fixture+manager@gmail.com')->firstOrFail();
     $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
-    $this->member = User::where('email', 'cooperative-fixture+arjay.ramos@gmail.com')->firstOrFail();
+    $this->member = User::where('email', 'arjay.ramos@gmail.com')->firstOrFail();
 
 });
 

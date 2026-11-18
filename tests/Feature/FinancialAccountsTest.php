@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->seed(FinancialSettingSeeder::class);
 
     $this->admin = User::where('email', 'cooperative-fixture+admin@gmail.com')->firstOrFail();
-    $this->member = User::where('email', 'cooperative-fixture+arjay.ramos@gmail.com')->firstOrFail();
+    $this->member = User::where('email', 'arjay.ramos@gmail.com')->firstOrFail();
 
     $this->chairman = User::factory()->create(['role' => 'chairman', 'is_officer' => true]);
     $this->chairman->assignRole('chairman');
