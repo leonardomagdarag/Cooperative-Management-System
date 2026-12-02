@@ -190,7 +190,7 @@ class TicketController extends Controller
             }
 
             return $ticket;
-        });
+        }, 3);
 
         try {
             $this->notificationService->notifyNewTicket($ticket);

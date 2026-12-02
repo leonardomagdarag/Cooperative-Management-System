@@ -246,3 +246,34 @@ test('support officers list endpoint returns managers, accountants, and admins',
             ],
         ]);
 });
+
+test('ticket number increments past soft-deleted tickets and sqlite defaults to immediate transactions', function () {
+    expect(config('database.connections.sqlite.transaction_mode'))->toBe('IMMEDIATE');
+
+    $member = User::factory()->create(['role' => 'member', 'email_verified_at' => now()]);
+    $member->assignRole('member');
+
+    $first = $this->actingAs($member)
+        ->postJson('/api/tickets', [
+            'subject' => 'First ticket',
+            'category' => 'general',
+            'priority' => 'low',
+            'message' => 'Initial support message.',
+        ])
+        ->assertCreated();
+
+    $firstId = $first->json('data.id');
+    Ticket::findOrFail($firstId)->delete();
+
+    $second = $this->actingAs($member)
+        ->postJson('/api/tickets', [
+            'subject' => 'Second ticket',
+            'category' => 'general',
+            'priority' => 'low',
+            'message' => 'Follow-up support message.',
+        ])
+        ->assertCreated();
+
+    expect($first->json('data.ticket_number'))->toBe('TCK-000001');
+    expect($second->json('data.ticket_number'))->toBe('TCK-000002');
+});

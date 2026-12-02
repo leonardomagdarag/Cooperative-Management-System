@@ -42,6 +42,7 @@ class Ticket extends Model
             if (empty($ticket->ticket_number)) {
                 $latest = static::withTrashed()
                     ->orderByRaw('CAST(SUBSTRING(ticket_number, 5) AS UNSIGNED) DESC')
+                    ->lockForUpdate()
                     ->first();
 
                 if ($latest && preg_match('/TCK-(\d+)/', $latest->ticket_number, $matches)) {
