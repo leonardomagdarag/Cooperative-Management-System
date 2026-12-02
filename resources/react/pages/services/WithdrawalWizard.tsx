@@ -8,6 +8,8 @@ import HelpTip from '../../components/ui/HelpTip';
 import { useLanguage } from '../../contexts/LanguageContext';
 import StepCircles from './StepCircles';
 import ReceiptQR from '../../components/ReceiptQR';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { WITHDRAWAL_REASONS } from '../../lib/reasonOptions';
 
 interface AvailabilityFlags {
     global?: boolean;
@@ -42,10 +44,16 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
     });
     const [receipt, setReceipt] = useState<any>(null);
     const [errors, setErrors] = useState<FieldErrors>({});
+    const [otherReasonIncomplete, setOtherReasonIncomplete] = useState(false);
     const { addToast } = useToast();
     const requestIdRef = useRef<string | null>(null);
 
-    const setField = (key: string, value: string) => setForm(f => ({ ...f, [key]: value }));
+    const setField = (key: string, value: string) => {
+        setForm(f => ({ ...f, [key]: value }));
+        if (key === 'reason' && errors.reason) {
+            setErrors(prev => ({ ...prev, reason: '' }));
+        }
+    };
 
     useEffect(() => {
         onDirtyChange?.(!receipt && (form.amount !== '' || form.reason !== '' || form.transaction_mode !== '' || form.bank_name !== '' || form.account_number !== '' || form.account_holder !== ''));
@@ -91,10 +99,11 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
         let stepErrors: FieldErrors = {};
 
         if (toStep === 2) {
-            // Step 1 → 2: only validate amount; reason is optional but shown
+            // Step 1 → 2: validate amount and reason
             const step1Schema = baseSchema.pick({ amount: true });
             stepErrors = validate(step1Schema, form);
             if (!form.reason?.trim()) stepErrors.reason = 'Reason is required';
+            else if (otherReasonIncomplete) stepErrors.reason = 'Please specify your other reason';
         } else if (toStep === 3) {
             // Step 2 → 3: only validate transaction_mode selection
             const step2Schema = baseSchema.pick({ transaction_mode: true });
@@ -201,17 +210,19 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                         {errors.amount && <p className="mt-1 text-xs text-red-500">{errors.amount}</p>}
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Reason</label>
-                        <textarea
-                            rows={2}
-                            value={form.reason}
-                            onChange={e => setField('reason', e.target.value)}
-                            placeholder="Purpose of withdrawal..."
-                            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.reason ? 'border-red-400' : 'border-gray-300'}`}
-                        />
-                        {errors.reason && <p className="mt-1 text-xs text-red-500">{errors.reason}</p>}
-                    </div>
+                    <ReasonSelector
+                        label="Reason"
+                        required
+                        options={WITHDRAWAL_REASONS}
+                        value={form.reason}
+                        onChange={val => setField('reason', val)}
+                        onOtherIncompleteChange={setOtherReasonIncomplete}
+                        error={errors.reason}
+                        otherPlaceholder="Specify purpose of withdrawal..."
+                        maxLength={500}
+                        rows={2}
+                        accent="orange"
+                    />
 
                     <div className="flex gap-3 pt-4">
                         <button type="button" onClick={onComplete} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">

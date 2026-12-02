@@ -4,6 +4,8 @@ import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import Modal from '../../components/ui/Modal';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { LOAN_REJECTION_REASONS } from '../../lib/reasonOptions';
 
 const peso = (n: number | string) => `₱${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -38,6 +40,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
     const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
     const [loanReviewAction, setLoanReviewAction] = useState<'interview_complete' | 'endorse' | 'reject' | null>(null);
     const [loanReviewNotes, setLoanReviewNotes] = useState('');
+    const [rejectOtherIncomplete, setRejectOtherIncomplete] = useState(false);
     const [notesError, setNotesError] = useState('');
 
     const { data, isLoading } = useQuery({
@@ -74,6 +77,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
             }
             setLoanReviewAction(null);
             setLoanReviewNotes('');
+            setRejectOtherIncomplete(false);
             setNotesError('');
         },
         onError: (err: any) => addToast(err.response?.data?.message || 'Failed', 'error'),
@@ -83,20 +87,28 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
         setSelectedLoanId(null);
         setLoanReviewAction(null);
         setLoanReviewNotes('');
+        setRejectOtherIncomplete(false);
         setNotesError('');
     };
 
     const pickAction = (a: 'interview_complete' | 'endorse' | 'reject') => {
         setLoanReviewAction(a);
         setLoanReviewNotes('');
+        setRejectOtherIncomplete(false);
         setNotesError('');
     };
 
     const confirmAction = (action: string) => {
         if (!selectedLoan) return;
-        if (action === 'reject' && loanReviewNotes.trim().length < 10) {
-            setNotesError('Rejection reason must be at least 10 characters.');
-            return;
+        if (action === 'reject') {
+            if (rejectOtherIncomplete) {
+                setNotesError('Please specify the other rejection reason.');
+                return;
+            }
+            if (loanReviewNotes.trim().length < 10) {
+                setNotesError('Rejection reason must be at least 10 characters.');
+                return;
+            }
         }
         reviewMutation.mutate({ loanId: selectedLoan.id, action, notes: loanReviewNotes.trim() || undefined });
     };
@@ -397,17 +409,36 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                 {loanReviewAction && (
                                     <div className={`bg-white rounded-xl p-5 border-2 shadow-sm ${borderFor(loanReviewAction)}`}>
                                         <div className="mb-5">
-                                            <label className="block text-sm font-medium text-slate-700 mb-2">
-                                                {loanReviewAction === 'reject' ? 'Rejection Reason *' : 'Review Notes (optional)'}
-                                            </label>
-                                            <textarea
-                                                rows={3}
-                                                value={loanReviewNotes}
-                                                onChange={e => { setLoanReviewNotes(e.target.value); if (notesError) setNotesError(''); }}
-                                                placeholder={loanReviewAction === 'reject' ? 'Explain why this application is being rejected (minimum 10 characters)...' : 'Add any notes for the record...'}
-                                                className={`w-full px-3 py-2 border rounded-md text-sm focus:ring-brand-500 focus:border-brand-500 ${notesError ? 'border-red-400' : 'border-slate-300'}`}
-                                            />
-                                            {notesError && <span className="text-red-500 text-xs mt-1 block">{notesError}</span>}
+                                            {loanReviewAction === 'reject' ? (
+                                                <ReasonSelector
+                                                    label="Rejection Reason"
+                                                    required
+                                                    options={LOAN_REJECTION_REASONS}
+                                                    value={loanReviewNotes}
+                                                    onChange={val => { setLoanReviewNotes(val); if (notesError) setNotesError(''); }}
+                                                    onOtherIncompleteChange={setRejectOtherIncomplete}
+                                                    error={notesError}
+                                                    otherPlaceholder="Explain why this application is being rejected (minimum 10 characters)..."
+                                                    maxLength={1000}
+                                                    minLength={10}
+                                                    rows={3}
+                                                    accent="red"
+                                                />
+                                            ) : (
+                                                <>
+                                                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                                                        Review Notes (optional)
+                                                    </label>
+                                                    <textarea
+                                                        rows={3}
+                                                        value={loanReviewNotes}
+                                                        onChange={e => { setLoanReviewNotes(e.target.value); if (notesError) setNotesError(''); }}
+                                                        placeholder="Add any notes for the record..."
+                                                        className={`w-full px-3 py-2 border rounded-md text-sm focus:ring-brand-500 focus:border-brand-500 ${notesError ? 'border-red-400' : 'border-slate-300'}`}
+                                                    />
+                                                    {notesError && <span className="text-red-500 text-xs mt-1 block">{notesError}</span>}
+                                                </>
+                                            )}
                                         </div>
 
                                         <div className="flex gap-3 justify-end">

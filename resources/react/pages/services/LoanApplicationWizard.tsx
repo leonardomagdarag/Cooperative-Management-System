@@ -7,6 +7,8 @@ import { validate, loanApplicationSchema, loanApplicationStep2Schema, type Field
 import ServiceModal from './ServiceModal';
 import HelpTip from '../../components/ui/HelpTip';
 import { useLanguage } from '../../contexts/LanguageContext';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { LOAN_APPLICATION_PURPOSES } from '../../lib/reasonOptions';
 
 interface CoMaker { id: number; name: string; user_number: string }
 
@@ -47,6 +49,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
     const [coMakerSearch, setCoMakerSearch] = useState('');
     const [coMakerResults, setCoMakerResults] = useState<CoMaker[]>([]);
     const [errors, setErrors] = useState<FieldErrors>({});
+    const [otherPurposeIncomplete, setOtherPurposeIncomplete] = useState(false);
     const { addToast } = useToast();
 
     const coMakersRef = useRef(coMakers);
@@ -123,6 +126,8 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
         const errs: FieldErrors = {};
         if (!form.purpose?.trim()) {
             errs.purpose = t('Purpose is required');
+        } else if (otherPurposeIncomplete) {
+            errs.purpose = t('Please specify your other loan purpose');
         } else if (form.purpose.trim().length < 10) {
             errs.purpose = t('Purpose must be at least 10 characters');
         }
@@ -415,18 +420,23 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                     <div className="space-y-6">
                     <h4 className="text-xl font-bold text-gray-900">{t('Loan Purpose')}</h4>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Purpose of Loan *</label>
-                            <textarea
-                                rows={4}
-                                value={form.purpose}
-                                onChange={e => setForm(f => ({ ...f, purpose: e.target.value }))}
-                                placeholder={t('Describe how you will use the loan...')}
-                                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 ${errors.purpose ? 'border-red-400' : 'border-gray-300'}`}
-                            />
-                            <p className="text-xs text-gray-700 mt-1">Minimum 10 characters</p>
-                            {errors.purpose && <span className="text-red-500 text-xs">{errors.purpose}</span>}
-                        </div>
+                        <ReasonSelector
+                            label="Purpose of Loan"
+                            required
+                            options={LOAN_APPLICATION_PURPOSES}
+                            value={form.purpose}
+                            onChange={val => {
+                                setForm(f => ({ ...f, purpose: val }));
+                                if (errors.purpose) setErrors(prev => ({ ...prev, purpose: '' }));
+                            }}
+                            onOtherIncompleteChange={setOtherPurposeIncomplete}
+                            error={errors.purpose}
+                            otherPlaceholder={t('Describe how you will use the loan...')}
+                            maxLength={500}
+                            minLength={10}
+                            rows={3}
+                            accent="purple"
+                        />
 
                         <div className="flex gap-3 pt-4">
                             <button type="button" onClick={() => setStep(2)} className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">

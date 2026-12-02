@@ -18,6 +18,8 @@ import Button from '../../components/ui/Button';
 import TransactionReceiptModal, { type TransactionReceiptData } from '../../components/TransactionReceiptModal';
 import DateRangeFilter, { presetDates } from '../../components/ui/DateRangeFilter';
 import { todayDateInput } from '../../lib/format';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { RECEIPT_REPLACEMENT_REASONS } from '../../lib/reasonOptions';
 
 /** Mirrors the backend's editable list in LedgerController/CountersignService. */
 const EDITABLE_TYPES = ['deposit', 'withdrawal', 'loan_payment', 'loan_disbursement', 'fee'];
@@ -40,6 +42,7 @@ export default function LedgerPage() {
     const [viewingTransaction, setViewingTransaction] = useState<any | null>(null);
     const [reissueTarget, setReissueTarget] = useState<{ id: number; transactionNumber: string } | null>(null);
     const [reissueNote, setReissueNote] = useState('');
+    const [reissueOtherIncomplete, setReissueOtherIncomplete] = useState(false);
     const [form, setForm] = useState({ transaction_type: 'deposit', amount: '', note: '', account_id: '', loan_id: '', branch_id: '' as number | '', transaction_date: todayDateInput() });
     const [formErrors, setFormErrors] = useState<FieldErrors>({});
     const [confirmState, setConfirmState] = useState<{
@@ -155,6 +158,7 @@ export default function LedgerPage() {
         onSuccess: (response) => {
             setReissueTarget(null);
             setReissueNote('');
+            setReissueOtherIncomplete(false);
             setReceipt(response.data.data);
         },
         onError: (err: any) => addToast(err.response?.data?.message || 'Failed to issue certified replacement', 'error'),
@@ -344,7 +348,7 @@ export default function LedgerPage() {
                                                         </button>
                                                         {user?.permissions?.includes('receipts.reissue') && (
                                                             <button
-                                                                onClick={() => { setReissueTarget({ id: t.id, transactionNumber: t.transaction_number }); setReissueNote(''); }}
+                                                                onClick={() => { setReissueTarget({ id: t.id, transactionNumber: t.transaction_number }); setReissueNote(''); setReissueOtherIncomplete(false); }}
                                                                 className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
                                                                 title="Issue Certified Replacement"
                                                             >
@@ -565,7 +569,7 @@ export default function LedgerPage() {
                         <Button variant="secondary" onClick={() => setReissueTarget(null)} disabled={reissueMutation.isPending}>Cancel</Button>
                         <Button
                             onClick={() => reissueTarget && reissueMutation.mutate({ transactionId: reissueTarget.id, note: reissueNote.trim() })}
-                            disabled={reissueNote.trim().length < 5 || reissueMutation.isPending}
+                            disabled={reissueNote.trim().length < 5 || reissueOtherIncomplete || reissueMutation.isPending}
                         >
                             {reissueMutation.isPending ? 'Issuing…' : 'Issue replacement'}
                         </Button>
@@ -577,19 +581,19 @@ export default function LedgerPage() {
                         A certified replacement receipt will be issued for transaction <strong>{reissueTarget?.transactionNumber}</strong>.
                         The reason is stored in the audit trail and printed on the receipt.
                     </p>
-                    <label className="block text-sm font-medium text-slate-700">
-                        Reason for replacement
-                        <textarea
-                            value={reissueNote}
-                            onChange={event => setReissueNote(event.target.value)}
-                            rows={3}
-                            placeholder="e.g. Member reported the original receipt was lost"
-                            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
-                        />
-                    </label>
-                    <p className="text-xs text-slate-500">
-                        {reissueNote.trim().length < 5 ? 'At least 5 characters are required.' : `${reissueNote.trim().length} characters.`}
-                    </p>
+                    <ReasonSelector
+                        label="Reason for replacement"
+                        required
+                        options={RECEIPT_REPLACEMENT_REASONS}
+                        value={reissueNote}
+                        onChange={setReissueNote}
+                        onOtherIncompleteChange={setReissueOtherIncomplete}
+                        otherPlaceholder="e.g. Member reported the original receipt was lost"
+                        maxLength={500}
+                        minLength={5}
+                        rows={3}
+                        accent="emerald"
+                    />
                 </div>
             </Modal>
 

@@ -6,6 +6,8 @@ import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
 import Modal from '../../components/ui/Modal';
 import { useAuth } from '../../contexts/AuthContext';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { transactionRejectionReasonsFor } from '../../lib/reasonOptions';
 
 const peso = (n: number | string) => `₱${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 const padId = (n: number | string) => String(n).padStart(8, '0');
@@ -45,6 +47,7 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [action, setAction] = useState<'approve' | 'reject' | null>(null);
     const [rejectReason, setRejectReason] = useState('');
+    const [rejectOtherIncomplete, setRejectOtherIncomplete] = useState(false);
     const [rejectError, setRejectError] = useState('');
     const [otpCode, setOtpCode] = useState('');
     const [otpError, setOtpError] = useState('');
@@ -81,6 +84,7 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
         setSelectedId(null);
         setAction(null);
         setRejectReason('');
+        setRejectOtherIncomplete(false);
         setRejectError('');
         setOtpCode('');
         setOtpError('');
@@ -130,6 +134,10 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
         if (!selected) return;
         if (!rejectReason.trim()) {
             setRejectError('Rejection reason is required.');
+            return;
+        }
+        if (rejectOtherIncomplete) {
+            setRejectError('Please specify the other rejection reason.');
             return;
         }
         rejectMutation.mutate({ id: selected.id, reason: rejectReason.trim() });
@@ -389,15 +397,19 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
 
                                                 {!isSelfApprovalBlocked && action === 'reject' && (
                                                     <div className="mb-5">
-                                                        <label className="block text-sm font-medium text-slate-700 mb-2">Rejection Reason *</label>
-                                                        <textarea
-                                                            rows={3}
+                                                        <ReasonSelector
+                                                            label="Rejection Reason"
+                                                            required
+                                                            options={transactionRejectionReasonsFor(t.transaction_type)}
                                                             value={rejectReason}
-                                                            onChange={e => { setRejectReason(e.target.value); if (rejectError) setRejectError(''); }}
-                                                            placeholder="Explain why this transaction is being rejected..."
-                                                            className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-brand-500 focus:border-brand-500"
+                                                            onChange={val => { setRejectReason(val); if (rejectError) setRejectError(''); }}
+                                                            onOtherIncompleteChange={setRejectOtherIncomplete}
+                                                            error={rejectError}
+                                                            otherPlaceholder="Explain why this transaction is being rejected..."
+                                                            maxLength={500}
+                                                            rows={3}
+                                                            accent="red"
                                                         />
-                                                        {rejectError && <span className="text-red-500 text-xs mt-1 block">{rejectError}</span>}
                                                     </div>
                                                 )}
 
