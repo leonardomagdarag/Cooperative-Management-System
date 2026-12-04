@@ -10,10 +10,12 @@ use App\Models\MemberId;
 use App\Models\PersonalData;
 use App\Models\User;
 use Database\Seeders\Support\MemberRoster;
+use Database\Seeders\Support\SeedAccountEmails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Creates the fixed demo logins and the twenty rostered members.
@@ -231,7 +233,7 @@ class UserSeeder extends Seeder
         $developer = $this->createSeedUser([
             'user_number' => 'USR000001',
             'email' => 'developer@example.com',
-            'password' => Hash::make('FixtureOnly#Developer'),
+            'password' => Hash::make(app()->environment('local', 'testing') ? 'FixtureOnly#Developer' : Str::random(64)),
             'role' => 'developer',
             'is_officer' => true,
             'profile_completed_at' => now(),
@@ -268,8 +270,8 @@ class UserSeeder extends Seeder
 
             $created = $this->createSeedUser([
                 'user_number' => $userNumber,
-                'email' => 'cooperative-fixture+'.strtolower($officer['role']).'@gmail.com',
-                'password' => Hash::make('FixtureOnly#'.ucfirst($officer['role'])),
+                'email' => SeedAccountEmails::officer($officer['role']),
+                'password' => Hash::make(app()->environment('local', 'testing') ? 'FixtureOnly#'.ucfirst($officer['role']) : Str::random(64)),
                 'role' => $officer['role'],
                 'is_officer' => true,
                 'branch_id' => $officer['branch'],
@@ -309,7 +311,7 @@ class UserSeeder extends Seeder
             $created = $this->createSeedUser([
                 'user_number' => $member['user_number'],
                 'email' => $member['email'] ?? $this->buildMemberEmail($member['first_name'], $member['last_name']),
-                'password' => Hash::make('FixtureOnly#Members'),
+                'password' => Hash::make(app()->environment('local', 'testing') ? 'FixtureOnly#Members' : Str::random(64)),
                 'role' => 'member',
                 'branch_id' => $branch->id,
                 'special_loan_eligible' => (bool) $member['special_loan_eligible'],

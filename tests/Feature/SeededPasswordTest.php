@@ -45,10 +45,34 @@ test('seeded members use first.lastname@gmail.com logins and forward OTP deliver
     $this->seed([SpatieRolePermissionSeeder::class, UserSeeder::class]);
 
     $arjay = User::where('user_number', 'USR000007')->firstOrFail();
+    expect($arjay->deliveryEmail())->toBe('arjay.ramos@gmail.com');
+
+    config([
+        'seeders.member_gmail_forwarding_prefix' => 'cooperative-fixture',
+        'seeders.member_gmail_forwarding_exempt' => 'cooperative-fixture-member@gmail.com',
+    ]);
+
     expect($arjay->email)->toBe('arjay.ramos@gmail.com')
         ->and($arjay->deliveryEmail())->toBe('cooperative-fixture+arjay.ramos@gmail.com');
 
     $leo = User::where('email', 'cooperative-fixture-member@gmail.com')->firstOrFail();
     expect($leo->email)->toBe('cooperative-fixture-member@gmail.com')
         ->and($leo->deliveryEmail())->toBe('cooperative-fixture-member@gmail.com');
+});
+
+test('officer seeders use the configured domain when SEED_OFFICER_EMAIL_DOMAIN is set without duplicating accounts', function () {
+    $this->seed([SpatieRolePermissionSeeder::class, UserSeeder::class, ChairmanSeeder::class]);
+
+    expect(User::where('user_number', 'USR000002')->value('email'))->toBe('cooperative-fixture+admin@gmail.com')
+        ->and(User::where('user_number', 'USR000006')->value('email'))->toBe('cooperative-fixture+chairman@gmail.com');
+
+    config(['seeders.officer_email_domain' => 'example.test']);
+
+    $this->seed([UserSeeder::class, ChairmanSeeder::class]);
+
+    expect(User::where('user_number', 'USR000002')->value('email'))->toBe('admin@example.test')
+        ->and(User::where('user_number', 'USR000003')->value('email'))->toBe('manager@example.test')
+        ->and(User::where('user_number', 'USR000004')->value('email'))->toBe('accountant@example.test')
+        ->and(User::where('user_number', 'USR000006')->value('email'))->toBe('chairman@example.test')
+        ->and(User::whereIn('user_number', ['USR000002', 'USR000003', 'USR000004', 'USR000006'])->count())->toBe(4);
 });

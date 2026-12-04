@@ -108,14 +108,18 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $normalized = static::normalizeEmail($email);
 
+        $prefix = (string) config('seeders.member_gmail_forwarding_prefix');
+        $exemptEmail = static::normalizeEmail(config('seeders.member_gmail_forwarding_exempt'));
+
         if (
-            str_ends_with($normalized, '@gmail.com')
-            && ! str_starts_with($normalized, 'cooperative-fixture')
-            && $normalized !== 'cooperative-fixture-member@gmail.com'
+            $prefix !== ''
+            && str_ends_with($normalized, '@gmail.com')
+            && ! str_starts_with($normalized, $prefix.'+')
+            && $normalized !== $exemptEmail
         ) {
             $localPart = substr($normalized, 0, -strlen('@gmail.com'));
 
-            return "cooperative-fixture+{$localPart}@gmail.com";
+            return "{$prefix}+{$localPart}@gmail.com";
         }
 
         return $email;

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Loan;
 use App\Models\LoanProduct;
 use App\Models\User;
+use Database\Seeders\Support\SeedAccountEmails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -60,8 +61,8 @@ class LeoLoanDueTestSeeder extends Seeder
             return;
         }
 
-        $approverId = User::query()->where('email', 'cooperative-fixture+admin@gmail.com')->value('id');
-        $officerId = User::query()->where('email', 'cooperative-fixture+accountant@gmail.com')->value('id');
+        $approverId = User::query()->where('email', SeedAccountEmails::officer('admin'))->value('id');
+        $officerId = User::query()->where('email', SeedAccountEmails::officer('accountant'))->value('id');
 
         $dueDate = Carbon::today()->addDay();
 
