@@ -209,7 +209,7 @@ export default function TicketDetailModal({
                     <ModalHeader
                         title={ticket ? `${ticket.ticket_number}: ${ticket.subject}` : 'Ticket Details'}
                         subtitle={ticket ? `Submitted by ${ticket.requester_name} (${ticket.requester_role}) • ${ticket.created_at_human}` : 'Loading ticket details...'}
-                        icon="fas fa-ticket-alt"
+                        tutorialId="modal-ticket-detail"
                         onClose={onClose}
                     />
                 }
@@ -442,7 +442,7 @@ export default function TicketDetailModal({
                                     </div>
                                 )}
 
-                                <div className="flex items-center justify-between gap-3">
+                                <div data-tour="tdm-reply" className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"

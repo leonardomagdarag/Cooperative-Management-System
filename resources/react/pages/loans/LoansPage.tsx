@@ -256,7 +256,7 @@ export default function LoansPage() {
                     className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 block w-full p-2.5 mb-4 transition-all"
                 />
 
-                <div className="table-toolbar mb-4">
+                <div data-tour="loans-toolbar" className="table-toolbar mb-4">
                     {canViewAll && <button type="button" onClick={() => { setOverdueToday(value => !value); setLoanStatus(''); setPage(1); }} aria-pressed={overdueToday} className={`rounded-lg border px-3 py-2 text-sm font-medium ${overdueToday ? 'border-amber-600 bg-amber-50 text-amber-800' : 'border-gray-300 bg-white text-gray-700'}`}>
                         <i className="fas fa-clock mr-2"></i>{overdueToday ? 'Showing overdue today' : 'Overdue today'}
                     </button>}
@@ -277,7 +277,7 @@ export default function LoansPage() {
                         <p className="mt-4 text-sm text-gray-500">{overdueToday ? 'No loans are due or overdue today' : 'No loans found'}</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
+                    <div data-tour="loans-list" className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
                         <table className="min-w-[800px] w-full divide-y divide-gray-200 table-fixed">
                             <thead className="bg-gray-100">
                                 <tr>

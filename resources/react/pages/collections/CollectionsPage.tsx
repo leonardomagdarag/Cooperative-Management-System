@@ -45,13 +45,15 @@ export default function CollectionsPage() {
         <div className="p-6 max-w-6xl mx-auto">
             <PageHeader className="mb-6" title="Field Collections" description="Manage collection routes, review submissions, and track completed runs." icon="fas fa-route" />
 
-            <ModalTabs
-                tabs={tabs}
-                activeTab={activeTab}
-                onChange={setActiveTab}
-            />
+            <div data-tour="collections-tabs">
+                <ModalTabs
+                    tabs={tabs}
+                    activeTab={activeTab}
+                    onChange={setActiveTab}
+                />
+            </div>
 
-            <div className="mt-6 bg-white rounded-xl shadow-sm border border-slate-200 min-h-[500px]">
+            <div data-tour="collections-content" className="mt-6 bg-white rounded-xl shadow-sm border border-slate-200 min-h-[500px]">
                 {activeTab === 'my-route' && <MyRouteTab />}
                 {activeTab === 'approvals' && <ApprovalsQueueTab />}
                 {activeTab === 'history' && <RunHistoryTab canViewAll={canViewAll} />}

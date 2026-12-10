@@ -116,7 +116,7 @@ export default function SettingsPage() {
         <div className="space-y-6">
             <PageHeader title="Settings" description="Manage your account and support requests" icon="fas fa-gear" />
 
-            <div className="flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-gray-200">
+            <div data-tour="settings-tabs" className="flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-gray-200">
                 {visibleTabs.map(t => (
                     <button
                         key={t.key}
@@ -262,7 +262,7 @@ function MemberSettings() {
                 <ProfileSummary profileData={profileData} />
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div data-tour="settings-password" className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h3 className="font-semibold text-gray-900">Change Password</h3>
                 <p className="mt-1 text-sm text-gray-500">Update your password to keep your account secure.</p>
                 {!showPasswordForm ? (
@@ -328,7 +328,7 @@ function MemberSettings() {
                 )}
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div data-tour="settings-devices" className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h3 className="font-semibold text-gray-900">Trusted Devices</h3>
                 <p className="mt-1 text-sm text-gray-500">Review browsers that can sign in without a new-device code. Revoking a device requires email verification and ends its active session.</p>
                 <div className="mt-4 space-y-3">
@@ -386,7 +386,7 @@ function MemberSettings() {
                 onCancel={() => setConfirmRevoke(false)}
             />
 
-            <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+            <div data-tour="settings-deactivate" className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
                 <h3 className="font-semibold text-red-600">Deactivate Account</h3>
                 <p className="mt-1 text-sm text-gray-500">Deactivate your account. You can contact support to reactivate.</p>
                 <button onClick={() => setShowDeleteConfirm(true)} className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors">

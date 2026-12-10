@@ -122,7 +122,7 @@ export default function Sidebar() {
                 </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto py-4">
+            <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto py-4">
                 <ul className="space-y-1 px-3">
                     {filteredItems.map((item, index) => (
                         <Fragment key={item.path}>

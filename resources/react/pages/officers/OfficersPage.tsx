@@ -120,7 +120,7 @@ export default function OfficersPage() {
                             )}
                         </div>
                     </div>
-                    <div className="table-toolbar mt-3">
+                    <div data-tour="officers-toolbar" className="table-toolbar mt-3">
                         <DateRangeFilter from={from} to={to} onFromChange={value => { setFrom(value); setPage(1); }} onToChange={value => { setTo(value); setPage(1); }} />
                         {sort === 'role' && roleFirst && <span role="status" className="py-2 text-sm font-normal text-gray-600">Showing <span className="capitalize">{roleFirst}</span> first. Click Role for the next role.</span>}
                     </div>
@@ -128,7 +128,7 @@ export default function OfficersPage() {
             </div>
 
             <div className="flex flex-col">
-                <div className="overflow-x-auto">
+                <div data-tour="officers-list" className="overflow-x-auto">
                     <div className="inline-block min-w-full align-middle">
                         <div className="overflow-hidden shadow">
                             {isLoading ? (

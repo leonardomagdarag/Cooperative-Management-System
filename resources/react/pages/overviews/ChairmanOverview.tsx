@@ -89,14 +89,14 @@ export default function ChairmanOverview() {
                 )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div data-tour="officer-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard label="Total Members" value={num(d.members_total || d.total_members)} icon="users" color="emerald" badge={`+${num(d.members_new_month)} mo.`} />
                 <KpiCard label="Officers & Admins" value={num(d.staff_total || d.total_officers)} icon="shield" color="teal" />
                 <KpiCard label="Total Savings" value={peso(d.savings_total || d.total_savings)} icon="wallet" color="emerald" />
                 <KpiCard label="Share Capital" value={peso(d.share_capital_total || d.total_share_capital)} icon="coins" color="cyan" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div data-tour="officer-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
                     <div className="flex items-center gap-3 mb-2">
                         <div className={`w-10 h-10 ${netPos ? 'bg-emerald-50' : 'bg-red-50'} rounded-xl flex items-center justify-center shrink-0`}>
@@ -214,7 +214,7 @@ export default function ChairmanOverview() {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+            <div data-tour="officer-charts" className="grid grid-cols-1 xl:grid-cols-5 gap-6">
                 <div className="xl:col-span-3 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                     <div className="flex items-start justify-between gap-4 mb-6">
                         <div>

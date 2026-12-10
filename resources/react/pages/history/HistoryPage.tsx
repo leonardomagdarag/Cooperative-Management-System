@@ -79,7 +79,7 @@ export default function HistoryPage() {
                     >
                         <i className="fas fa-sync-alt mr-1"></i> Refresh
                     </button>} />
-                <div className="table-toolbar mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div data-tour="history-filters" className="table-toolbar mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <input
                         type="text"
                         placeholder={translate('Search transactions...')}
@@ -127,7 +127,7 @@ export default function HistoryPage() {
                     <p className="mt-4 text-sm text-gray-500">{translate('No transactions found')}</p>
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div data-tour="history-list" className="space-y-3">
                     {transactions.map(t => {
                         const ts = getTypeStyle(t.transaction_type);
                         const isCredit = ['deposit', 'loan_disbursement', 'interest'].includes(t.transaction_type) !== !!t.reversal_of_id;

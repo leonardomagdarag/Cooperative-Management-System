@@ -115,7 +115,7 @@ export default function ProfilePage() {
     return (
         <div className="space-y-6">
             <PageHeader title={t('My Profile')} description={t('Review your details and keep your information up to date.')} icon="fas fa-user" />
-            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <div data-tour="profile-summary" className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                 <div className="h-20 bg-gradient-to-r from-emerald-500 to-cyan-600 relative group cursor-pointer" onClick={() => setEditModal('photo')}>
                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-sm font-medium">
                         <i className="fas fa-camera mr-2"></i> Update Photo
@@ -145,7 +145,7 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
+            <div data-tour="profile-tabs" className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
                 {TABS.filter(tab => !user.is_officer || !tab.hideForOfficers).map(tab => (
                     <button
                         key={tab.key}
@@ -162,7 +162,7 @@ export default function ProfilePage() {
                 ))}
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div data-tour="profile-sections" className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 {activeTab === 'overview' && (
                     <div className="space-y-8">
                         <div>

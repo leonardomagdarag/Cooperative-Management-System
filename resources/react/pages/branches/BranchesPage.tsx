@@ -124,7 +124,7 @@ export default function BranchesPage() {
             ) : branches.length === 0 ? (
                 <EmptyState icon="fa-building" title="No branches found" />
             ) : (
-                <div className="grid items-start gap-4 lg:grid-cols-2">
+                <div data-tour="branches-list" className="grid items-start gap-4 lg:grid-cols-2">
                     {branches.map(b => {
                         const expanded = expandedBranches.includes(b.id);
                         return (

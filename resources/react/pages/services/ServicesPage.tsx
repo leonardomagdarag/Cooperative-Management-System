@@ -260,7 +260,7 @@ export default function ServicesPage() {
             <PageHeader  title={<>{t(isOfficer ? 'Services & approvals' : 'How can we help you?')} <HelpTip text="Choose a service to start a deposit, withdrawal, loan application, or loan payment. Officers can review pending requests without selecting a member." /></>} description={t(isOfficer ? 'Review pending work or select a member to process a service.' : 'Choose a service to get started. You can check your account and request status below.')} icon="fas fa-hand-holding-heart" />
 
             {isOfficer && (canApprove || canReviewLoans) && (
-                <section aria-labelledby="services-review-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <section data-tour="services-review-queue" aria-labelledby="services-review-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <h2 id="services-review-title" className="text-xl font-bold text-slate-900">Needs your review</h2>
                     <p className="mt-1 mb-5 text-sm text-slate-600">Open a queue to review requests across members. No member selection is needed.</p>
                     <div className={`grid grid-cols-1 ${canApprove && canReviewLoans ? 'md:grid-cols-2' : ''} gap-3`}>
@@ -289,7 +289,7 @@ export default function ServicesPage() {
             )}
 
             {isOfficer && hasAnyMemberService && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div data-tour="services-member-picker" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <div className="mb-4 flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700"><i className="fas fa-user-tie" aria-hidden="true"></i></span>
                         <div>
@@ -376,7 +376,7 @@ export default function ServicesPage() {
             )}
 
             {!isOfficer && (
-                <section aria-labelledby="services-overview-title" className="space-y-4">
+                <section data-tour="services-pending" aria-labelledby="services-overview-title" className="space-y-4">
                     <div>
                         <h2 id="services-overview-title" className="text-lg font-bold text-slate-900">{t('Your accounts at a glance')}</h2>
                         <p className="text-sm text-slate-600">{t('Your current balances and request activity.')}</p>
@@ -404,7 +404,7 @@ export default function ServicesPage() {
                 </section>
             )}
 
-            {(!isOfficer || hasAnyMemberService) && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            {(!isOfficer || hasAnyMemberService) && <section data-tour="services-cards" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-5">
                     {isOfficer && <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Step 2</p>}
                     <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{t('Choose a service')}</h2>

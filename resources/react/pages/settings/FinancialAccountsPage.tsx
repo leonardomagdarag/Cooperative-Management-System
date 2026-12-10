@@ -162,17 +162,17 @@ export default function FinancialAccountsPage() {
                 helpText="Changes here are high-security and require chairman countersign approval before they take effect. Interest is a nominal annual rate prorated by the chosen interval (daily = /365, monthly = /12, yearly = /1)."
             />
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
+            <div data-tour="financial-countersign-notice" className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
                 <i className="fas fa-shield-halved mr-2"></i>
                 Every change on this tab is queued for countersign approval by the chairman before it is applied.
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div data-tour="financial-interest-rates" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <AccountCard title="Savings Interest" icon="fas fa-wallet" config={draft.savings} onChange={updateSavings} />
                 <AccountCard title="Share Capital Interest" icon="fas fa-hand-holding-dollar" config={draft.share_capital} onChange={updateShareCapital} />
             </div>
 
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="financial-interest-options" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="border-b border-gray-100 px-5 py-4">
                     <h3 className="font-semibold text-gray-900">Interest Run Options</h3>
                     <p className="mt-0.5 text-xs text-gray-500">How each interest batch is posted.</p>
@@ -189,7 +189,7 @@ export default function FinancialAccountsPage() {
                 </div>
             </section>
 
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="financial-fees" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="border-b border-gray-100 px-5 py-4">
                     <h3 className="font-semibold text-gray-900">Transaction fees</h3>
                     <p className="mt-1 text-xs text-gray-500">Fees are captured when a transaction is created. Changes require countersign approval and apply to new transactions.</p>
@@ -212,7 +212,7 @@ export default function FinancialAccountsPage() {
                 </div>
             </section>
 
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="financial-withdrawal-rules" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="border-b border-gray-100 px-5 py-4">
                     <h3 className="font-semibold text-gray-900">Withdrawal Rules</h3>
                     <p className="mt-0.5 text-xs text-gray-500">Limits and channel availability for member withdrawals. Moved here from Service Availability.</p>
@@ -261,7 +261,7 @@ export default function FinancialAccountsPage() {
                 </div>
             </section>
 
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="financial-manual-run" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="border-b border-gray-100 px-5 py-4">
                     <h3 className="font-semibold text-gray-900">Manual Interest Run</h3>
                     <p className="mt-0.5 text-xs text-gray-500">Run a batch now, outside the schedule. Countersigned, and idempotent per period.</p>

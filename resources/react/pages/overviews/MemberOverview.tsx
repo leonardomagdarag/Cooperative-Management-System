@@ -22,7 +22,7 @@ export default function MemberOverview() {
 
     return (
         <div className="space-y-6">
-            <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 rounded-2xl shadow-xl p-5 sm:p-8 text-white">
+            <div data-tour="dashboard-hero" className="bg-gradient-to-r from-emerald-600 to-cyan-600 rounded-2xl shadow-xl p-5 sm:p-8 text-white">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 className="mb-2 text-2xl font-medium">{t('Welcome back')}, {displayName}!</h1>
@@ -35,7 +35,7 @@ export default function MemberOverview() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div data-tour="member-balances" className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow overflow-hidden">
                     <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6">
                         <div className="flex items-center justify-between mb-4">
@@ -121,7 +121,7 @@ export default function MemberOverview() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white rounded-xl shadow-lg overflow-hidden">
+                <div data-tour="member-loans-card" className="lg:col-span-2 bg-white rounded-xl shadow-lg overflow-hidden">
                     <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 border-b border-gray-200">
                         <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                             <svg className="w-6 h-6 text-cyan-600" fill="currentColor" viewBox="0 0 20 20">

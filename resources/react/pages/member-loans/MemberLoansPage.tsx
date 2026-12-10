@@ -29,7 +29,7 @@ export default function MemberLoansPage() {
                     <p className="text-gray-500">{t('No loans found')}</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div data-tour="member-loans-list" className="bg-white rounded-lg shadow overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
                             <thead className="bg-gray-100">

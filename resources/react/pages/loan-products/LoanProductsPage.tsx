@@ -183,7 +183,7 @@ export default function LoanProductsPage() {
                     )}
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div data-tour="loan-products-list" className="space-y-3">
                     {products.map(p => {
                         const open = expandedId === p.id;
                         const typeBadge = p.base_type === 'group' ? 'bg-purple-50 text-purple-700' : p.base_type === 'special' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700';

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import { formatPermissionLabel } from '../../lib/permissions';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
@@ -9,6 +10,7 @@ type State = 'inherit' | 'allow' | 'disallow';
 
 export default function OfficerPermissionModal({ officer, onClose }: { officer: any; onClose: () => void }) {
     const { addToast } = useToast();
+    const tutorial = useOptionalTutorial();
     const queryClient = useQueryClient();
     const [search, setSearch] = useState('');
     const [showOnlyOverrides, setShowOnlyOverrides] = useState(false);
@@ -129,7 +131,23 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                 <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Permission Overrides</h2>
-                        <button onClick={requestClose} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
+                        <div className="flex items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-officer-permissions');
+                                    }}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                                    aria-label="Quick Guide & Tutorials"
+                                    title="Quick Guide & Tutorials"
+                                >
+                                    <i className="fas fa-question-circle text-sm" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 hover:bg-white/20 hover:text-white transition-colors cursor-pointer" aria-label="Close dialog"><i className="fas fa-times"></i></button>
+                        </div>
                     </div>
                     <p className="mt-1 text-sm text-white/80">
                         {officer.name || 'Officer'} inherits permissions from the{' '}
@@ -145,7 +163,7 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                     </div>
                 )}
 
-                <div className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-2 border-b border-gray-100 bg-gray-50/50 px-4 sm:px-6 py-3 sm:py-4">
+                <div data-tour="opm-summary" className="grid shrink-0 grid-cols-2 sm:grid-cols-4 gap-2 border-b border-gray-100 bg-gray-50/50 px-4 sm:px-6 py-3 sm:py-4">
                     <StatCard label="Role" value={rolePermissions.length} className="border-gray-200 bg-white text-gray-900" />
                     <StatCard label="Total" value={counts.total} className="border-blue-200 bg-blue-50 text-blue-800" />
                     <StatCard label="Allows" value={counts.allow} className="border-emerald-200 bg-emerald-50 text-emerald-700" />

@@ -45,7 +45,7 @@ export default function IntegrationsSettingsPage() {
 
     return (
         <div className="space-y-5">
-            <div className="flex min-w-0 gap-2 overflow-x-auto border-b border-gray-200">
+            <div data-tour="integrations-tabs" className="flex min-w-0 gap-2 overflow-x-auto border-b border-gray-200">
                 {visibleIntegrations.map(integration => (
                     <button
                         key={integration.key}

@@ -66,7 +66,7 @@ export default function AnnouncementsPage() {
             ) : announcements.length === 0 ? (
                 <EmptyState icon="fa-bullhorn" title="No announcements yet" />
             ) : (
-                <div className="space-y-3">
+                <div data-tour="announcements-list" className="space-y-3">
                     {announcements.map(a => (
                         <div key={a.id} className="rounded-lg border border-gray-200 bg-white p-4 hover:border-gray-300 transition-colors">
                             <div className="flex items-start gap-4">

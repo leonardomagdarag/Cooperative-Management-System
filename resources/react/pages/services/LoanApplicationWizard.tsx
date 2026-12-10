@@ -176,6 +176,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
         <ServiceModal
             gradient="from-purple-500 to-pink-600"
             title="Apply for Loan"
+            tutorialId="modal-loan-application"
             subtitle={step === 5 ? t('Confirmation') : `Step ${step} of 4`}
             subtitleClassName="text-purple-100 text-sm mt-1"
             maxWidth="max-w-4xl"
@@ -188,7 +189,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                 </div>
             ) : undefined}
         >
-            <div className="p-6">
+            <div data-tour="law-body" className="p-6">
                 {step === 1 && (
                     <div className="space-y-4">
                     <h4 className="mb-4 flex items-center gap-2 text-xl font-bold text-gray-900">{t('Choose Loan Type')} <HelpTip text="Piliin ang loan product na bagay sa kailangan mo. Iba-iba ang limit, interest, at requirements ng bawat product." /></h4>

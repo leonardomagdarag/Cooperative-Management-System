@@ -104,11 +104,11 @@ export default function ServiceAvailabilityPage() {
     return <div className={`space-y-4 ${changes.length > 0 ? 'pb-20' : ''}`}>
         <SettingsTabHeader eyebrow="System operations" title="Service Availability" description="Control which services, audiences, and transaction channels are currently available." icon="fas fa-toggle-on" helpText="The global switch controls the whole service. Audience switches control member or officer access; channel switches control Counter, Online, or Bank Transfer. Disabled services cannot be used until re-enabled." />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div data-tour="service-avail-controls" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {(Object.keys(serviceConfig) as ServiceKey[]).map(service => {
                 const config = serviceConfig[service]; const flags = editedFlags[service]; if (!flags) return null;
                 const hasSubFlags = config.flags.length > 0;
-                return <section key={service} className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                return <section key={service} data-tour={`service-avail-${service}`} className="rounded-xl border border-gray-200 bg-white shadow-sm">
                     <div className={`flex items-start justify-between gap-4 px-5 py-4 ${hasSubFlags ? 'border-b border-gray-100' : ''}`}>
                         <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><i className={config.icon}></i></div><div className="min-w-0"><h3 className="font-semibold text-gray-900">{config.label}</h3><p className="mt-0.5 text-xs text-gray-500">{config.description}</p></div></div>
                         <StatusPill enabled={flags.global ?? true} onClick={() => updateFlag(service, 'global', !(flags.global ?? true))} />

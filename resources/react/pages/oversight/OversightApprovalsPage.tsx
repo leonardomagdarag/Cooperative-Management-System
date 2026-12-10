@@ -237,7 +237,7 @@ export default function OversightApprovalsPage() {
     const inDoubtCount = requests.data?.filter(item => item.status === 'executing').length ?? 0;
 
     return <div className="space-y-6">
-        <PageHeader eyebrow="Chairman oversight" title="Approval requests" description="Review privileged changes and confirm them with your one-time verification code." icon="fas fa-clipboard-check" action={!requests.isLoading && !requests.isError && <div className="flex gap-3">
+        <PageHeader eyebrow="Chairman oversight" title="Approval requests" description="Review privileged changes and confirm them with your one-time verification code." icon="fas fa-clipboard-check" action={!requests.isLoading && !requests.isError && <div data-tour="approvals-tabs" className="flex gap-3">
             <div className="min-w-28 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"><p className="text-xs font-medium text-emerald-700">Awaiting review</p><p className="mt-1 text-2xl font-bold text-emerald-900">{pendingCount}</p></div>
             <div className="min-w-28 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="text-xs font-medium text-amber-700">Needs checking</p><p className="mt-1 text-2xl font-bold text-amber-900">{inDoubtCount}</p></div>
         </div>} />
@@ -247,7 +247,7 @@ export default function OversightApprovalsPage() {
             <p className="mt-1">The site will show a maintenance page while it restores. Wait for it to return, then sign in again if prompted.</p>
         </div>}
 
-        {selected ? <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {selected ? <section data-tour="approvals-decision" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
                 <button type="button" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-emerald-700 hover:text-emerald-800" onClick={clearSelection}><i className="fa-solid fa-arrow-left" aria-hidden="true" />Back to requests</button>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Confirm {decision.startsWith('reconcile_') ? 'reconciliation' : 'decision'}</p>
@@ -264,7 +264,7 @@ export default function OversightApprovalsPage() {
                 </div>
                 <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4"><Button variant="secondary" onClick={clearSelection}>Cancel</Button><Button isLoading={decide.isPending} loadingText="Submitting…" disabled={!otpSent || otp.length !== 6 || sendOtp.isPending || (decision.startsWith('reconcile_') && !note.trim())} onClick={() => decide.mutate()}>{decision === 'approve' ? 'Verify and approve' : decision === 'reject' ? 'Verify and reject' : 'Verify reconciliation'}</Button></div>
             </div>
-        </section> : <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        </section> : <section data-tour="approvals-queue" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6"><div><h2 className="font-semibold text-slate-900">Requests requiring your attention</h2><p className="mt-1 text-sm text-slate-500">A second authorized officer is required for these actions.</p></div><button type="button" onClick={() => requests.refetch()} disabled={requests.isFetching} aria-label="Refresh requests" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"><i className={`fa-solid fa-rotate ${requests.isFetching ? 'fa-spin' : ''}`} aria-hidden="true" /></button></div>
             <div className="divide-y divide-slate-100">
                 {requests.isLoading ? <div className="p-10 text-center text-sm text-slate-500"><i className="fa-solid fa-spinner fa-spin mr-2 text-emerald-600" aria-hidden="true" />Loading requests…</div>

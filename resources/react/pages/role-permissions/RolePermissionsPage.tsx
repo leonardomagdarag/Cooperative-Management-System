@@ -316,7 +316,7 @@ export default function RolePermissionsPage() {
             ) : (
                 <>
                     <div className="grid flex-1 gap-5 xl:grid-cols-[240px_minmax(0,1fr)]">
-                        <div className="space-y-2">
+                        <div data-tour="roles-selector" className="space-y-2">
                             {roles.map(role => {
                                 const active = selectedRole === role;
                                 const count = currentFor(role).length;
@@ -368,7 +368,7 @@ export default function RolePermissionsPage() {
 
                         <div className="space-y-3">
                             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                                <div className="border-b border-gray-100 bg-gray-50 px-5 py-4">
+                                <div data-tour="roles-header-actions" className="border-b border-gray-100 bg-gray-50 px-5 py-4">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
                                             <div className="flex flex-wrap items-center gap-2">
@@ -457,7 +457,7 @@ export default function RolePermissionsPage() {
                             </div>
 
                             {Object.entries(d?.groups || {}).map(([group, permissions]) => (
-                                <div key={group} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                                <div key={group} data-tour="roles-matrix" className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                                     <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-2.5">
                                         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{group}</h3>
                                         <span className="text-xs text-gray-400">

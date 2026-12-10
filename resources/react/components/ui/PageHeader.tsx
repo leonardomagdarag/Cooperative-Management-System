@@ -14,7 +14,7 @@ export default function PageHeader({ title, description, eyebrow, icon, action, 
     const Heading = level;
 
     return (
-        <header className={`rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm sm:px-6 ${className}`}>
+        <header data-tour="page-header" className={`rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm sm:px-6 ${className}`}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-4">
                     {icon && <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700" aria-hidden="true"><i className={icon} /></span>}

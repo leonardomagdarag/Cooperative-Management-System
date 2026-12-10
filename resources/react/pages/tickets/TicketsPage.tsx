@@ -202,7 +202,7 @@ export default function TicketsPage() {
                 </div>
 
                 {/* Filter Controls */}
-                <div className="table-toolbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                <div data-tour="tickets-filters" className="table-toolbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                     {/* Search */}
                     <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -286,7 +286,7 @@ export default function TicketsPage() {
                         </p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div data-tour="tickets-list" className="overflow-x-auto">
                         <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-gray-200 bg-gray-50/75 text-gray-600 font-semibold uppercase tracking-wider">

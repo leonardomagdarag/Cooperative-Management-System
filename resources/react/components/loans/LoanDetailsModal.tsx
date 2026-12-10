@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import { formatPeso } from '../../lib/format';
 import type { ScheduleRow } from '../../lib/loanSchedule';
 import HelpTip from '../ui/HelpTip';
@@ -87,6 +88,7 @@ export default function LoanDetailsModal({
     loan, onClose, loadFailed, borrowerName, borrowerNumber, assignedOfficerName, reviewerName, nextApprover, onUpload, uploading,
 }: LoanDetailsModalProps) {
     const { t } = useLanguage();
+    const tutorial = useOptionalTutorial();
     const [tab, setTab] = useState('overview');
     const title = t('Loan Details');
     const loanType = loan?.loan_product_name || loan?.loan_type_label || loan?.loan_type;
@@ -113,11 +115,27 @@ export default function LoanDetailsModal({
                             <h2 id="ui-modal-title" className="text-lg font-bold">{title}{loan && ` — ${loan.loan_number}`}</h2>
                             <p className="text-sm text-white/90">{[borrowerName || loanType, borrowerNumber].filter(Boolean).join(' · ')}</p>
                         </div>
-                        <button type="button" onClick={onClose} aria-label={t('Close loan details')} className="shrink-0 cursor-pointer rounded-full p-2 text-white hover:bg-white/20">
-                            <i className="fas fa-times" aria-hidden="true" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-loan-details');
+                                    }}
+                                    aria-label={t('Quick Guide & Tutorials')}
+                                    title={t('Quick Guide & Tutorials')}
+                                    className="cursor-pointer rounded-full p-2 text-white/85 hover:bg-white/20 hover:text-white"
+                                >
+                                    <i className="fas fa-question-circle" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} aria-label={t('Close loan details')} className="cursor-pointer rounded-full p-2 text-white hover:bg-white/20">
+                                <i className="fas fa-times" aria-hidden="true" />
+                            </button>
+                        </div>
                     </header>
-                    {loan && <ModalTabs tabs={tabs} activeTab={tab} onChange={setTab} />}
+                    {loan && <div data-tour="ld-tabs"><ModalTabs tabs={tabs} activeTab={tab} onChange={setTab} /></div>}
                 </>
             }
         >
@@ -127,7 +145,7 @@ export default function LoanDetailsModal({
 
             {loan && tab === 'overview' && (
                 <div className="space-y-4">
-                    <section className="rounded-xl bg-gray-50 p-4 sm:p-5">
+                    <section data-tour="ld-summary" className="rounded-xl bg-gray-50 p-4 sm:p-5">
                         <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-900">
                             {t('How this loan breaks down')}
                         </h3>

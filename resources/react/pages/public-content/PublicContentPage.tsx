@@ -174,7 +174,7 @@ export default function PublicContentPage() {
 
             <div className="flex gap-6">
                 {/* Section Tabs */}
-                <div className="w-48 shrink-0">
+                <div data-tour="public-content-tabs" className="w-48 shrink-0">
                     <nav className="space-y-1">
                         {sectionKeys.map(key => (
                             <button key={key} onClick={() => setActiveSection(key)} className={`w-full rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition ${activeSection === key ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-transparent text-gray-500 hover:bg-gray-50'}`}>
@@ -185,7 +185,7 @@ export default function PublicContentPage() {
                 </div>
 
                 {/* Section Content */}
-                <div className="flex-1 space-y-4">
+                <div data-tour="public-content-editor" className="flex-1 space-y-4">
                     {activeSection && meta && (
                         <>
                             <div className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">

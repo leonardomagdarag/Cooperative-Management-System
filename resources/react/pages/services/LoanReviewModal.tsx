@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import Modal from '../../components/ui/Modal';
 import ReasonSelector from '../../components/ui/ReasonSelector';
 import { LOAN_REJECTION_REASONS } from '../../lib/reasonOptions';
@@ -46,6 +47,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
     const queryClient = useQueryClient();
     const { addToast } = useToast();
     const { user } = useAuth();
+    const tutorial = useOptionalTutorial();
     const perms = user?.permissions || [];
     const canReview = perms.includes('loans.review') || perms.includes('loans.update');
     const canAssign = perms.includes('loans.assign');
@@ -383,9 +385,25 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                             </p>
                         </div>
                     </div>
-                    <button onClick={onRequestClose} className="text-slate-600 hover:text-slate-900" aria-label="Close modal">
-                        <i className="fas fa-times text-xl"></i>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {tutorial && (
+                            <button
+                                type="button"
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    tutorial.openDrawer('current', 'modal-loan-review');
+                                }}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                                aria-label="Quick Guide & Tutorials"
+                                title="Quick Guide & Tutorials"
+                            >
+                                <i className="fas fa-question-circle text-base" aria-hidden="true" />
+                            </button>
+                        )}
+                        <button type="button" onClick={onRequestClose} className="text-slate-600 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
+                            <i className="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
                 </div>
             }
         >
@@ -396,7 +414,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                     </div>
                 ) : !selectedLoanId ? (
                     <div className="space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3">
+                        <div data-tour="lr-filters" className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3">
                             <div className="flex flex-wrap gap-2">
                                 {([
                                     ['all', 'All'],
@@ -428,7 +446,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                         </div>
 
                         {filteredLoans.length > 0 ? (
-                            <div className="space-y-3">
+                            <div data-tour="lr-queue" className="space-y-3">
                                 {filteredLoans.map((loan: any) => {
                                     const ciSummary = loan.background_check_summary;
                                     return (
@@ -469,7 +487,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                                         </p>
                                                     </div>
                                                 </div>
-                                                <button onClick={() => setSelectedLoanId(loan.id)}
+                                                <button data-tour="lr-review-btn" onClick={() => setSelectedLoanId(loan.id)}
                                                     className="px-4 py-2 bg-white text-slate-700 border border-slate-300 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors shrink-0 shadow-sm">
                                                     <i className="fas fa-eye mr-1.5"></i>Review
                                                 </button>
@@ -502,7 +520,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                     </div>
                 ) : (
                     <div className="space-y-6">
-                        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+                        <div data-tour="lr-detail-summary" className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                             <div className="flex flex-wrap items-start justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
                                 <div>
                                     <h4 className="text-lg font-bold text-slate-900">{selectedLoan.loan_number}</h4>

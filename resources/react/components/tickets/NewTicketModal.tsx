@@ -146,12 +146,12 @@ export default function NewTicketModal({ open, onClose, onSuccess }: NewTicketMo
                 <ModalHeader
                     title="Submit Support Ticket"
                     subtitle="Ask a question or report an issue to cooperative support staff"
-                    icon="fas fa-ticket-alt"
+                    tutorialId="modal-new-ticket"
                     onClose={onClose}
                 />
             }
         >
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form data-tour="ntm-form" onSubmit={handleSubmit} className="space-y-4">
                 {validationError && (
                     <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                         {validationError}

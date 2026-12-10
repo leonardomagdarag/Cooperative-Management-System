@@ -1,5 +1,6 @@
 import Modal from './ui/Modal';
 import Button from './ui/Button';
+import { useOptionalTutorial } from '../contexts/TutorialContext';
 
 export interface TransactionReceiptData {
     id: number;
@@ -72,6 +73,7 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
     if (!receipt) return null;
 
     const watermark = receipt.certified ? 'CERTIFIED REPLACEMENT' : 'DUPLICATE';
+    const tutorial = useOptionalTutorial();
     const amountInWordsHint = peso(receipt.transaction.amount);
 
     return (
@@ -83,13 +85,30 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
             header={
                 <header className="ui-modal-header no-print shrink-0">
                     <h2 className="ui-modal-title">Transaction Receipt</h2>
-                    <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close dialog" className="ui-modal-close">
-                        <i className="fas fa-times" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                        {tutorial && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    tutorial.openDrawer('current', 'modal-receipt');
+                                }}
+                                aria-label="Quick Guide & Tutorials"
+                                title="Quick Guide & Tutorials"
+                                className="ui-modal-close"
+                            >
+                                <i className="fas fa-question-circle" aria-hidden="true" />
+                            </Button>
+                        )}
+                        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close dialog" className="ui-modal-close">
+                            <i className="fas fa-times" />
+                        </Button>
+                    </div>
                 </header>
             }
             footer={
-                <div className="no-print flex w-full items-center justify-between gap-3">
+                <div data-tour="trm-actions" className="no-print flex w-full items-center justify-between gap-3">
                     <p className="text-xs text-slate-500">
                         Receipt #{receipt.id} recorded in the ledger audit trail.
                     </p>
