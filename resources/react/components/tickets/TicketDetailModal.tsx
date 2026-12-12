@@ -6,6 +6,7 @@ import {
     updateTicketStatus,
     assignTicket,
     getSupportOfficers,
+    submitTicketFeedback,
     type TicketDetail,
 } from '../../api/tickets';
 import { useAuth } from '../../contexts/AuthContext';
@@ -40,6 +41,9 @@ export default function TicketDetailModal({
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+    const [rating, setRating] = useState<number>(0);
+    const [helpful, setHelpful] = useState<boolean | null>(null);
+    const [feedbackText, setFeedbackText] = useState('');
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -65,6 +69,12 @@ export default function TicketDetailModal({
         }
     }, [ticket?.messages?.length]);
 
+    useEffect(() => {
+        setRating(0);
+        setHelpful(null);
+        setFeedbackText('');
+    }, [ticketId, open]);
+
     const replyMutation = useMutation({
         mutationFn: async () => {
             if (!ticketId) return;
@@ -86,6 +96,7 @@ export default function TicketDetailModal({
             setSelectedFiles([]);
             refetch();
             queryClient.invalidateQueries({ queryKey: ['tickets'] });
+            queryClient.invalidateQueries({ queryKey: ['ticket-analytics'] });
             if (onTicketUpdated) onTicketUpdated();
             addToast('Message posted successfully.', 'success');
         },
@@ -101,6 +112,7 @@ export default function TicketDetailModal({
         onSuccess: (_, newStatus) => {
             refetch();
             queryClient.invalidateQueries({ queryKey: ['tickets'] });
+            queryClient.invalidateQueries({ queryKey: ['ticket-analytics'] });
             if (onTicketUpdated) onTicketUpdated();
             addToast(`Ticket status updated to ${newStatus}.`, 'success');
         },
@@ -116,11 +128,32 @@ export default function TicketDetailModal({
         onSuccess: () => {
             refetch();
             queryClient.invalidateQueries({ queryKey: ['tickets'] });
+            queryClient.invalidateQueries({ queryKey: ['ticket-analytics'] });
             if (onTicketUpdated) onTicketUpdated();
             addToast('Assigned officer updated.', 'success');
         },
         onError: (err: any) => {
             addToast(err.response?.data?.message || 'Failed to assign officer.', 'error');
+        },
+    });
+
+    const feedbackMutation = useMutation({
+        mutationFn: () => {
+            return submitTicketFeedback(ticketId!, {
+                rating,
+                helpful: helpful === true,
+                feedback: feedbackText.trim() || undefined,
+            });
+        },
+        onSuccess: (res) => {
+            refetch();
+            queryClient.invalidateQueries({ queryKey: ['tickets'] });
+            queryClient.invalidateQueries({ queryKey: ['ticket-analytics'] });
+            if (onTicketUpdated) onTicketUpdated();
+            addToast(res.message || 'Thank you for your feedback!', 'success');
+        },
+        onError: (err: any) => {
+            addToast(err.response?.data?.message || 'Failed to submit feedback.', 'error');
         },
     });
 
@@ -209,7 +242,7 @@ export default function TicketDetailModal({
                     <ModalHeader
                         title={ticket ? `${ticket.ticket_number}: ${ticket.subject}` : 'Ticket Details'}
                         subtitle={ticket ? `Submitted by ${ticket.requester_name} (${ticket.requester_role}) • ${ticket.created_at_human}` : 'Loading ticket details...'}
-                        icon="fas fa-ticket-alt"
+                        tutorialId="modal-ticket-detail"
                         onClose={onClose}
                     />
                 }
@@ -307,6 +340,13 @@ export default function TicketDetailModal({
                         </div>
 
                         {/* Message Timeline */}
+                        {ticket.auto_closed && (
+                            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 flex items-center gap-2">
+                                <i className="fas fa-clock-rotate-left text-slate-500" />
+                                <span>This ticket was automatically closed due to inactivity following an officer&apos;s reply.</span>
+                            </div>
+                        )}
+
                         <div className="max-h-[50vh] overflow-y-auto space-y-4 px-1 py-2">
                             {ticket.messages.map((msg, idx) => {
                                 const isAuthorMe = msg.user_id === user?.id;
@@ -393,6 +433,118 @@ export default function TicketDetailModal({
                             <div ref={messagesEndRef} />
                         </div>
 
+                        {/* Requester Feedback & Rating */}
+                        {(ticket.status === 'resolved' || ticket.status === 'closed') && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+                                {ticket.requester_rating !== null ? (
+                                    <div className="space-y-1.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                                                Requester Feedback
+                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="inline-flex items-center gap-0.5 text-amber-500 text-sm">
+                                                    {[1, 2, 3, 4, 5].map(star => (
+                                                        <i
+                                                            key={star}
+                                                            className={`fas fa-star ${star <= (ticket.requester_rating ?? 0) ? 'text-amber-500' : 'text-gray-300'}`}
+                                                        />
+                                                    ))}
+                                                </span>
+                                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                    ticket.requester_helpful
+                                                        ? 'bg-emerald-100 text-emerald-800'
+                                                        : 'bg-rose-100 text-rose-800'
+                                                }`}>
+                                                    {ticket.requester_helpful ? 'Issue Resolved' : 'Not Helpful'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {ticket.requester_feedback && (
+                                            <p className="text-xs text-gray-700 bg-white rounded-lg border border-amber-100 p-2.5 whitespace-pre-line">
+                                                {ticket.requester_feedback}
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : meta?.can_submit_feedback ? (
+                                    <div className="space-y-3">
+                                        <div>
+                                            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                                                Rate Support Response
+                                            </h4>
+                                            <p className="text-xs text-amber-800 mt-0.5">
+                                                Let us know if the assigned officer responded appropriately and helped resolve your concern.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-4">
+                                            <div className="flex items-center gap-1" role="group" aria-label="Star rating">
+                                                {[1, 2, 3, 4, 5].map(star => (
+                                                    <button
+                                                        key={star}
+                                                        type="button"
+                                                        onClick={() => setRating(star)}
+                                                        aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                                                        className="p-1 text-lg transition-transform hover:scale-110"
+                                                    >
+                                                        <i className={`fas fa-star ${star <= rating ? 'text-amber-500' : 'text-gray-300'}`} />
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            <div className="flex items-center gap-2 text-xs">
+                                                <span className="font-medium text-gray-700">Was your issue resolved?</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setHelpful(true)}
+                                                    className={`px-2.5 py-1 rounded-lg border font-medium transition-colors ${
+                                                        helpful === true
+                                                            ? 'border-emerald-500 bg-emerald-600 text-white'
+                                                            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    Yes
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setHelpful(false)}
+                                                    className={`px-2.5 py-1 rounded-lg border font-medium transition-colors ${
+                                                        helpful === false
+                                                            ? 'border-rose-500 bg-rose-600 text-white'
+                                                            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    No
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <textarea
+                                            rows={2}
+                                            maxLength={1000}
+                                            value={feedbackText}
+                                            onChange={e => setFeedbackText(e.target.value)}
+                                            placeholder="Optional feedback about the officer's support..."
+                                            className="w-full rounded-xl border border-amber-200 bg-white p-2.5 text-xs text-gray-800 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                                        />
+
+                                        <div className="flex justify-end">
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                size="sm"
+                                                isLoading={feedbackMutation.isPending}
+                                                disabled={rating < 1 || helpful === null}
+                                                onClick={() => feedbackMutation.mutate()}
+                                            >
+                                                Submit Feedback
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : null}
+                            </div>
+                        )}
+
                         {/* Reply Form */}
                         {ticket.status === 'closed' && !isSupport ? (
                             <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-center text-xs text-gray-500">
@@ -442,7 +594,7 @@ export default function TicketDetailModal({
                                     </div>
                                 )}
 
-                                <div className="flex items-center justify-between gap-3">
+                                <div data-tour="tdm-reply" className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"

@@ -1,13 +1,22 @@
 import SortableHeader from '../../components/ui/SortableHeader';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getTickets, type TicketSummary, type TicketQueryParams } from '../../api/tickets';
+import {
+    getTickets,
+    getTicketAnalytics,
+    getTicketAutoCloseSettings,
+    type TicketSummary,
+    type TicketQueryParams,
+} from '../../api/tickets';
 import NewTicketModal from '../../components/tickets/NewTicketModal';
 import TicketDetailModal from '../../components/tickets/TicketDetailModal';
+import TicketAnalyticsPanel, { formatDurationMinutes } from '../../components/tickets/TicketAnalyticsPanel';
+import TicketAutoCloseModal from '../../components/tickets/TicketAutoCloseModal';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import DateRangeFilter from '../../components/ui/DateRangeFilter';
 import PageHeader from '../../components/ui/PageHeader';
+import { useAuth } from '../../contexts/AuthContext';
 
 const CATEGORIES = [
     { value: '', label: 'All Categories' },
@@ -22,7 +31,12 @@ const CATEGORIES = [
 ];
 
 export default function TicketsPage() {
+    const { user } = useAuth();
+    const canViewAnalytics = !!user?.permissions?.includes('tickets.analytics');
+    const canConfigureAutoClose = !!user?.permissions?.includes('settings.update');
+
     const [scope, setScope] = useState<'all' | 'mine'>('all');
+    const [activeTab, setActiveTab] = useState<'queue' | 'analytics'>('queue');
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [priorityFilter, setPriorityFilter] = useState('');
@@ -34,6 +48,7 @@ export default function TicketsPage() {
     const [page, setPage] = useState(1);
 
     const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
+    const [isAutoCloseOpen, setIsAutoCloseOpen] = useState(false);
     const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
 
     const queryParams: TicketQueryParams = {
@@ -55,7 +70,32 @@ export default function TicketsPage() {
         queryFn: () => getTickets(queryParams),
     });
 
+    const analyticsFilters = {
+        from: from || undefined,
+        to: to || undefined,
+        priority: priorityFilter || undefined,
+        category: categoryFilter || undefined,
+    };
+
+    const {
+        data: analyticsData,
+        isLoading: isLoadingAnalytics,
+        refetch: refetchAnalytics,
+    } = useQuery({
+        queryKey: ['ticket-analytics', analyticsFilters],
+        queryFn: () => getTicketAnalytics(analyticsFilters),
+        enabled: canViewAnalytics,
+    });
+
+    const { data: autoCloseData } = useQuery({
+        queryKey: ['ticket-auto-close-settings'],
+        queryFn: getTicketAutoCloseSettings,
+        enabled: canConfigureAutoClose || canViewAnalytics,
+    });
+
     const counts = ticketData?.counts;
+    const analyticsSummary = analyticsData?.data?.summary;
+    const autoCloseSettings = autoCloseData?.data;
 
     const getStatusBadge = (status: string) => {
         switch (status) {
@@ -95,16 +135,41 @@ export default function TicketsPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Support Desk & Tickets" description="Manage member inquiries, resolve technical issues, and provide cooperative support." icon="fas fa-headset" action={<Button
-                    type="button"
-                    variant="outline"
-                    size="md"
-                    onClick={() => setIsNewTicketOpen(true)}
-                    className="shrink-0"
-                >
-                    <i className="fas fa-plus mr-1.5"></i>
-                    New Ticket
-                </Button>} />
+            <PageHeader
+                title="Support Desk & Tickets"
+                description="Manage member inquiries, resolve technical issues, and provide cooperative support."
+                icon="fas fa-headset"
+                action={
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {canConfigureAutoClose && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="md"
+                                data-tour="tickets-auto-close"
+                                onClick={() => setIsAutoCloseOpen(true)}
+                            >
+                                <i className="fas fa-clock mr-1.5"></i>
+                                {autoCloseSettings
+                                    ? autoCloseSettings.enabled
+                                        ? `Auto-Close: ${autoCloseSettings.hours}h`
+                                        : 'Auto-Close: Off'
+                                    : 'Auto-Close Rules'}
+                            </Button>
+                        )}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="md"
+                            onClick={() => setIsNewTicketOpen(true)}
+                            className="shrink-0"
+                        >
+                            <i className="fas fa-plus mr-1.5"></i>
+                            New Ticket
+                        </Button>
+                    </div>
+                }
+            />
 
             {/* Metric KPI Cards */}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -151,16 +216,42 @@ export default function TicketsPage() {
                 </div>
             </div>
 
+            {canViewAnalytics && analyticsSummary && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-xl border border-cyan-200 bg-cyan-50/40 px-4 py-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700">Avg 1st Response</span>
+                        <p className="mt-0.5 text-lg font-bold text-cyan-950">{formatDurationMinutes(analyticsSummary.avg_first_response_minutes)}</p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 px-4 py-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Avg Resolve Time</span>
+                        <p className="mt-0.5 text-lg font-bold text-emerald-950">{formatDurationMinutes(analyticsSummary.avg_resolution_minutes)}</p>
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/40 px-4 py-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Awaiting 1st Reply</span>
+                        <p className="mt-0.5 text-lg font-bold text-amber-950">{analyticsSummary.awaiting_first_response_tickets}</p>
+                    </div>
+                    <div className="rounded-xl border border-yellow-200 bg-yellow-50/40 px-4 py-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Requester Rating</span>
+                        <p className="mt-0.5 text-lg font-bold text-gray-900">
+                            {analyticsSummary.avg_rating !== null ? `${analyticsSummary.avg_rating.toFixed(1)} / 5` : '—'}
+                            {analyticsSummary.helpful_rate !== null && (
+                                <span className="ml-1.5 text-xs font-medium text-gray-600">({analyticsSummary.helpful_rate}% helpful)</span>
+                            )}
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* Scope Switcher & Filters */}
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs space-y-4">
                 {/* Tabs */}
                 <div className="flex items-center justify-between border-b border-gray-200 pb-3 flex-wrap gap-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={() => { setScope('all'); setPage(1); }}
+                            onClick={() => { setScope('all'); setActiveTab('queue'); setPage(1); }}
                             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                                scope === 'all'
+                                activeTab === 'queue' && scope === 'all'
                                     ? 'bg-emerald-600 text-white shadow-xs'
                                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }`}
@@ -169,18 +260,34 @@ export default function TicketsPage() {
                             <span>Support Queue (All Tickets)</span>
                             {counts?.active_total !== undefined && counts.active_total > 0 && (
                                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                                    scope === 'all' ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'
+                                    activeTab === 'queue' && scope === 'all' ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'
                                 }`}>
                                     {counts.active_total}
                                 </span>
                             )}
                         </button>
 
+                        {canViewAnalytics && (
+                            <button
+                                type="button"
+                                data-tour="tickets-analytics-tab"
+                                onClick={() => setActiveTab('analytics')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                                    activeTab === 'analytics'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                }`}
+                            >
+                                <i className="fas fa-chart-line text-xs"></i>
+                                <span>Analytics & Officer Performance</span>
+                            </button>
+                        )}
+
                         <button
                             type="button"
-                            onClick={() => { setScope('mine'); setPage(1); }}
+                            onClick={() => { setScope('mine'); setActiveTab('queue'); setPage(1); }}
                             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                                scope === 'mine'
+                                activeTab === 'queue' && scope === 'mine'
                                     ? 'bg-emerald-600 text-white shadow-xs'
                                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }`}
@@ -192,7 +299,10 @@ export default function TicketsPage() {
 
                     <button
                         type="button"
-                        onClick={() => refetch()}
+                        onClick={() => {
+                            refetch();
+                            if (canViewAnalytics) refetchAnalytics();
+                        }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                         title="Refresh ticket queue"
                     >
@@ -202,7 +312,7 @@ export default function TicketsPage() {
                 </div>
 
                 {/* Filter Controls */}
-                <div className="table-toolbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                <div data-tour="tickets-filters" className="table-toolbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                     {/* Search */}
                     <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -266,7 +376,16 @@ export default function TicketsPage() {
                 </div>
             </div>
 
-            {/* Tickets Table / Cards */}
+            {/* Tickets Table / Analytics View */}
+            {activeTab === 'analytics' && canViewAnalytics ? (
+                <TicketAnalyticsPanel
+                    summary={analyticsData?.data?.summary}
+                    officers={analyticsData?.data?.officers}
+                    byPriority={analyticsData?.data?.by_priority}
+                    isLoading={isLoadingAnalytics}
+                    hasActiveFilter={Boolean(from || to || priorityFilter || categoryFilter)}
+                />
+            ) : (
             <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
                 {isLoading ? (
                     <div className="py-20 text-center text-gray-500">
@@ -286,7 +405,7 @@ export default function TicketsPage() {
                         </p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div data-tour="tickets-list" className="overflow-x-auto">
                         <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-gray-200 bg-gray-50/75 text-gray-600 font-semibold uppercase tracking-wider">
@@ -340,7 +459,20 @@ export default function TicketsPage() {
                                         </td>
 
                                         <td className="py-3.5 px-4 whitespace-nowrap">
-                                            {getStatusBadge(ticket.status)}
+                                            <div className="flex flex-col items-start gap-1">
+                                                {getStatusBadge(ticket.status)}
+                                                {ticket.auto_closed && (
+                                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
+                                                        Auto-closed
+                                                    </span>
+                                                )}
+                                                {ticket.requester_rating !== null && (
+                                                    <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 font-semibold">
+                                                        <i className="fas fa-star text-[9px]" />
+                                                        {ticket.requester_rating}/5
+                                                    </span>
+                                                )}
+                                            </div>
                                         </td>
 
                                         <td className="py-3.5 px-4 whitespace-nowrap text-gray-600">
@@ -380,6 +512,7 @@ export default function TicketsPage() {
                     </div>
                 )}
             </div>
+            )}
 
             {/* Modals */}
             <NewTicketModal
@@ -387,6 +520,7 @@ export default function TicketsPage() {
                 onClose={() => setIsNewTicketOpen(false)}
                 onSuccess={(ticket) => {
                     refetch();
+                    if (canViewAnalytics) refetchAnalytics();
                     setSelectedTicketId(ticket.id);
                 }}
             />
@@ -395,8 +529,19 @@ export default function TicketsPage() {
                 ticketId={selectedTicketId}
                 open={!!selectedTicketId}
                 onClose={() => setSelectedTicketId(null)}
-                onTicketUpdated={() => refetch()}
+                onTicketUpdated={() => {
+                    refetch();
+                    if (canViewAnalytics) refetchAnalytics();
+                }}
             />
+
+            {canConfigureAutoClose && (
+                <TicketAutoCloseModal
+                    open={isAutoCloseOpen}
+                    onClose={() => setIsAutoCloseOpen(false)}
+                    currentSettings={autoCloseSettings}
+                />
+            )}
         </div>
     );
 }

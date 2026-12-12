@@ -216,7 +216,7 @@ export default function LogsPage() {
                     <span className="text-xs text-slate-500">Color reflects the action type, not its success or failure.</span>
                 </section>
 
-                <section aria-label="Activity filters" className="table-toolbar grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <section data-tour="logs-filters" aria-label="Activity filters" className="table-toolbar grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label className="relative sm:col-span-2 lg:col-span-1">
                         <span className="sr-only">Search activity</span>
                         <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -270,7 +270,7 @@ export default function LogsPage() {
                 ) : logs.length === 0 ? (
                     <div className="rounded-xl border border-slate-200 bg-white p-6"><EmptyState icon="fa-file-lines" title="No activity found" /></div>
                 ) : (
-                    <div className="space-y-2">
+                    <div data-tour="logs-table" className="space-y-2">
                         {logs.map(log => {
                             const intensity = intensityStyles[intensityFor(log.event)];
                             const date = new Date(log.created_at);

@@ -160,10 +160,14 @@ Route::middleware(['web', 'auth:web', 'otp.verified', 'verified'])->group(functi
     Route::get('/tickets', [TicketController::class, 'index']);
     Route::post('/tickets', [TicketController::class, 'store']);
     Route::get('/tickets/support-officers', [TicketController::class, 'supportOfficers']);
+    Route::get('/tickets/analytics', [TicketController::class, 'analytics']);
+    Route::get('/tickets/auto-close-settings', [TicketController::class, 'autoCloseSettings']);
+    Route::put('/tickets/auto-close-settings', [TicketController::class, 'updateAutoCloseSettings']);
     Route::get('/tickets/{ticket}', [TicketController::class, 'show']);
     Route::post('/tickets/{ticket}/messages', [TicketController::class, 'reply']);
     Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus']);
     Route::patch('/tickets/{ticket}/assign', [TicketController::class, 'assign']);
+    Route::post('/tickets/{ticket}/feedback', [TicketController::class, 'submitFeedback']);
 
     // History (member transaction history)
     Route::get('/history', [HistoryController::class, 'index']);
@@ -236,6 +240,8 @@ Route::middleware(['web', 'auth:web', 'otp.verified', 'verified'])->group(functi
     Route::post('/loans/{loan}/review', [LoanController::class, 'review']);
     Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse']);
     Route::post('/loans/{loan}/close', [LoanController::class, 'close']);
+    Route::get('/loans/{loan}/agreement', [LoanController::class, 'agreement']);
+    Route::get('/loans/{loan}/agreement/pdf', [LoanController::class, 'agreementPdf'])->name('loans.agreement.pdf');
     Route::post('/loans/{loan}/documents', [LoanController::class, 'uploadDocument']);
     Route::get('/loans/{loan}/documents/{document}', [LoanController::class, 'downloadDocument'])->name('loans.documents.download');
 
@@ -313,6 +319,7 @@ Route::middleware(['web', 'auth:web', 'otp.verified', 'verified'])->group(functi
     Route::get('/backups/runs', [BackupController::class, 'runs']);
     Route::put('/backups/settings', [BackupController::class, 'updateSettings']);
     Route::post('/backups/offsite/test', [BackupController::class, 'testOffsite']);
+    Route::post('/backups/verify', [BackupController::class, 'verify']);
     Route::post('/backups/{tier}/run', [BackupController::class, 'run']);
     Route::post('/backups/{tier}/cleanup', [BackupController::class, 'cleanup']);
     Route::get('/backups/{tier}/download', [BackupController::class, 'download']);

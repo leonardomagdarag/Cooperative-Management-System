@@ -530,7 +530,7 @@ class NotificationService
 
         if ($sendEmail) {
             try {
-                SendSecurityAlertJob::dispatchSync($user->id, 'new_login', [
+                SendSecurityAlertJob::dispatch($user->id, 'new_login', [
                     'ip_address' => $ipAddress,
                     'otp_status' => $otpStatus,
                     'is_new_device' => $isNewDevice,
@@ -859,6 +859,7 @@ class NotificationService
         }
 
         $statusLabel = ucwords(str_replace('_', ' ', $newStatus));
+        $destination = $ticket->user->isSupportStaff() ? '/dashboard/tickets' : '/dashboard/settings?tab=help-support&subTab=tickets';
 
         $this->create(
             $ticket->user,
@@ -866,7 +867,32 @@ class NotificationService
             'Ticket '.$ticket->ticket_number.' Updated',
             "Your ticket status has been changed to {$statusLabel}.",
             $newStatus === 'resolved' ? 'normal' : 'low',
-            '/dashboard/settings',
+            $destination,
+            $ticket
+        );
+    }
+
+    /**
+     * Notify ticket owner when a ticket is automatically closed due to inactivity.
+     */
+    public function notifyTicketAutoClosed(Ticket $ticket, int $hours): void
+    {
+        if (! $ticket->user) {
+            return;
+        }
+
+        $windowLabel = $hours % 24 === 0
+            ? ($hours / 24 === 1 ? '1 day' : ($hours / 24).' days')
+            : ($hours === 1 ? '1 hour' : "{$hours} hours");
+        $destination = $ticket->user->isSupportStaff() ? '/dashboard/tickets' : '/dashboard/settings?tab=help-support&subTab=tickets';
+
+        $this->create(
+            $ticket->user,
+            'ticket_status',
+            'Ticket '.$ticket->ticket_number.' Auto-Closed',
+            "Your support ticket was automatically closed after {$windowLabel} with no response following our officer's reply. Please submit a new ticket if you still need assistance.",
+            'low',
+            $destination,
             $ticket
         );
     }

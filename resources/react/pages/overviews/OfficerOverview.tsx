@@ -23,7 +23,7 @@ export default function OfficerOverview() {
 
     return (
         <div className="space-y-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div data-tour="dashboard-hero" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="bg-linear-to-r from-slate-900 via-cyan-800 to-emerald-700 px-6 py-7 text-white">
                     <p className="text-sm font-medium text-cyan-100">{d.greeting || 'Good day'}</p>
                     <h1 className="mt-1 text-2xl font-medium">Officer dashboard</h1>
@@ -64,7 +64,7 @@ export default function OfficerOverview() {
             </div>
 
             {!isLoading && kpis.length > 0 && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div data-tour="officer-stats" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {kpis.map(k => (
                         <div key={k.key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                             <div className="flex items-center justify-between">

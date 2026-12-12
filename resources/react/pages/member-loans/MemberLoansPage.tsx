@@ -6,6 +6,7 @@ import { api } from '../../api/client';
 import HelpTip from '../../components/ui/HelpTip';
 import AmortizationTable from '../../components/loans/AmortizationTable';
 import PaymentHistoryTable from '../../components/loans/PaymentHistoryTable';
+import LoanAgreementSheet from '../../components/loans/LoanAgreementSheet';
 import { formatPeso } from '../../lib/format';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -30,7 +31,7 @@ export default function MemberLoansPage() {
     const loans = data?.data?.data || [];
     const pagination = usePaginatedRows<any>(loans);
     const [selected, setSelected] = useState<any>(null);
-    const [tab, setTab] = useState<'details' | 'schedule' | 'history' | 'documents'>('details');
+    const [tab, setTab] = useState<'details' | 'schedule' | 'history' | 'agreement' | 'documents'>('details');
 
     if (isLoading) return <LoadingIndicator message={t('Loading your loans...')} />;
 
@@ -44,7 +45,7 @@ export default function MemberLoansPage() {
                     <p className="text-gray-500">{t('No loans found')}</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div data-tour="member-loans-list" className="bg-white rounded-lg shadow overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
                             <thead className="bg-gray-100">
@@ -89,9 +90,15 @@ export default function MemberLoansPage() {
                         </div>
 
                         <div className="border-b px-6 flex gap-0 overflow-x-auto shrink-0">
-                            {(['details', 'schedule', 'history', 'documents'] as const).map(tabKey => (
+                            {([
+                                'details',
+                                'schedule',
+                                'history',
+                                ...(['approved', 'active', 'paid_off'].includes(selected.loan_status) ? (['agreement'] as const) : []),
+                                'documents',
+                            ] as const).map(tabKey => (
                                 <button key={tabKey} onClick={() => setTab(tabKey)} className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${tab === tabKey ? 'border-emerald-600 text-emerald-600 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-                                    {t(({ details: 'Loan Details', schedule: 'Payment Schedule', history: 'Payment History', documents: 'Documents' } as const)[tabKey])}
+                                    {t(({ details: 'Loan Details', schedule: 'Payment Schedule', history: 'Payment History', agreement: 'Loan Agreement', documents: 'Documents' } as const)[tabKey])}
                                 </button>
                             ))}
                         </div>
@@ -191,6 +198,9 @@ export default function MemberLoansPage() {
                                     <p className="flex items-center gap-1 text-sm text-gray-500">{t('Payments you have made.')} <HelpTip text="Only completed payments reduce your balance. Pending payments still need approval." /></p>
                                     <PaymentHistoryTable payments={selected.payments} />
                                 </div>
+                            )}
+                            {tab === 'agreement' && (
+                                <LoanAgreementSheet loanId={selected.id} compact />
                             )}
                             {tab === 'documents' && (
                                 <div className="space-y-3">

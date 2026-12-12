@@ -22,14 +22,29 @@ class Ticket extends Model
         'priority',
         'status',
         'last_reply_at',
+        'first_response_at',
+        'first_responded_by',
         'resolved_at',
         'closed_at',
+        'reopened_count',
+        'auto_closed',
+        'closed_reason',
+        'requester_rating',
+        'requester_helpful',
+        'requester_feedback',
+        'rated_at',
     ];
 
     protected $casts = [
         'last_reply_at' => 'datetime',
+        'first_response_at' => 'datetime',
         'resolved_at' => 'datetime',
         'closed_at' => 'datetime',
+        'reopened_count' => 'integer',
+        'auto_closed' => 'boolean',
+        'requester_rating' => 'integer',
+        'requester_helpful' => 'boolean',
+        'rated_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -63,6 +78,11 @@ class Ticket extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function firstResponder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'first_responded_by');
     }
 
     public function messages(): HasMany

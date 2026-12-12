@@ -12,10 +12,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CountersignService;
+use App\Services\LoanAgreementService;
 use App\Services\NotificationService;
 use App\Support\BranchScope;
 use App\Support\FinancialSettings;
 use App\Support\SearchFilter;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,7 +39,7 @@ class LoanController extends Controller
 
         abort_if($overdueToday && ! $canViewAll, 403);
 
-        $query = Loan::with(['branch', 'user.personalData', 'reviewer.personalData', 'groupMembers.personalData', 'product'])
+        $query = Loan::with(['branch', 'user.personalData', 'reviewer.personalData', 'groupMembers.personalData', 'product', 'agreement'])
             ->withCount(['transactions', 'documents', 'groupMembers', 'collectionRunItems']);
 
         if (! $canViewAll) {
@@ -131,6 +133,8 @@ class LoanController extends Controller
                 'applied_at' => $l->applied_at?->format('Y-m-d'),
                 'approved_at' => $l->approved_at?->format('Y-m-d'),
                 'approved_by' => $l->approved_by,
+                'has_agreement' => in_array($l->loan_status, LoanAgreementService::ELIGIBLE_STATUSES, true),
+                'agreement_number' => $l->agreement?->agreement_number,
                 'created_at' => $l->created_at->format('M d, Y'),
                 'due_date' => $l->due_date,
                 'amount_due' => $l->getAttribute('overdue_metrics')['amount_due'] ?? null,
@@ -181,6 +185,7 @@ class LoanController extends Controller
             'payments',
             'groupMembers.personalData',
             'documents.uploadedBy.personalData',
+            'agreement',
         ]);
 
         $schedule = $loan->paymentSchedule();
@@ -204,6 +209,9 @@ class LoanController extends Controller
             'loan_status' => $loan->loan_status,
             'applied_at' => $loan->applied_at?->format('Y-m-d'),
             'approved_at' => $loan->approved_at?->format('Y-m-d'),
+            'has_agreement' => in_array($loan->loan_status, LoanAgreementService::ELIGIBLE_STATUSES, true),
+            'agreement_number' => $loan->agreement?->agreement_number,
+            'agreement_defaults' => app(LoanAgreementService::class)->previewInstallmentAmounts($loan),
             'due_date' => $loan->due_date,
             'total_paid' => $totalPaid,
             'schedule_paid' => $loan->schedulePaid(),
@@ -685,9 +693,14 @@ class LoanController extends Controller
             'action' => 'required|in:start_review,endorse,reject,interview_complete,approve,return_for_review',
             'notes' => 'nullable|string|max:1000',
             'interview_schedule' => 'nullable|date|after:now',
+            'agreement_deductions' => 'nullable|array',
+            'agreement_deductions.savings' => 'nullable|numeric|min:0|max:1000000',
+            'agreement_deductions.insurance' => 'nullable|numeric|min:0|max:1000000',
+            'agreement_deductions.share_capital' => 'nullable|numeric|min:0|max:1000000',
         ]);
 
         $action = $validated['action'];
+        $deductionOverrides = $validated['agreement_deductions'] ?? [];
 
         switch ($action) {
             case 'start_review':
@@ -709,6 +722,7 @@ class LoanController extends Controller
                         'approved_at' => now(),
                         'due_date' => null,
                     ]);
+                    app(LoanAgreementService::class)->generateForApprovedLoan($loan, $user, $deductionOverrides);
                     app(NotificationService::class)->notifyLoanApproved($loan);
                     app(AuditLogService::class)->log(
                         'loan.approved',
@@ -758,6 +772,7 @@ class LoanController extends Controller
                     'approved_at' => now(),
                     'due_date' => null,
                 ]);
+                app(LoanAgreementService::class)->generateForApprovedLoan($loan, $user, $deductionOverrides);
                 app(NotificationService::class)->notifyLoanApproved($loan);
                 break;
 
@@ -778,7 +793,49 @@ class LoanController extends Controller
 
         app(AuditLogService::class)->log('loan.review', "Loan review action: {$action}", 'loan', $loan, $user);
 
-        return response()->json(['message' => "Loan review action '{$action}' processed.", 'data' => $loan]);
+        $loan->load('agreement');
+
+        return response()->json([
+            'message' => "Loan review action '{$action}' processed.",
+            'data' => $loan,
+            'has_agreement' => in_array($loan->loan_status, LoanAgreementService::ELIGIBLE_STATUSES, true),
+            'agreement_number' => $loan->agreement?->agreement_number,
+        ]);
+    }
+
+    public function agreement(Loan $loan, LoanAgreementService $service): JsonResponse
+    {
+        Gate::authorize('view', $loan);
+
+        if (! $service->isEligibleLoan($loan)) {
+            return response()->json([
+                'message' => 'Loan agreements are only available after final loan approval.',
+            ], 422);
+        }
+
+        $agreement = $service->ensureForLoan($loan, Auth::user());
+
+        return response()->json([
+            'data' => $service->renderViewData($agreement),
+        ]);
+    }
+
+    public function agreementPdf(Loan $loan, LoanAgreementService $service): Response
+    {
+        Gate::authorize('view', $loan);
+
+        if (! $service->isEligibleLoan($loan)) {
+            abort(422, 'Loan agreements are only available after final loan approval.');
+        }
+
+        $agreement = $service->ensureForLoan($loan, Auth::user());
+        $viewData = $service->renderViewData($agreement);
+
+        $filename = 'Loan-Agreement-'.preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $loan->loan_number).'.pdf';
+
+        return Pdf::loadView('loans.agreement-pdf', $viewData)
+            ->setPaper('a4', 'portrait')
+            ->download($filename);
     }
 
     public function uploadDocument(Request $request, Loan $loan): JsonResponse

@@ -1,11 +1,14 @@
 <?php
 
+use App\Mail\OtpCodeMail;
 use App\Mail\SecurityAlert;
 use App\Models\Announcement;
+use App\Models\LoginHandoff;
 use App\Models\User;
 use Database\Seeders\SpatieRolePermissionSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 test('react api login establishes an authenticated session', function () {
     $user = User::factory()->create([
@@ -41,7 +44,7 @@ test('a sign-in on a different session waits for approval without replacing the 
     ])->assertOk()
         ->assertJsonPath('requires_approval', true);
 
-    $handoff = \App\Models\LoginHandoff::query()->where('user_id', $user->id)->firstOrFail();
+    $handoff = LoginHandoff::query()->where('user_id', $user->id)->firstOrFail();
 
     expect($handoff->status)->toBe('pending')
         ->and($handoff->current_session_id)->toBe('already-active-session')
@@ -154,4 +157,75 @@ test('seeded admin can access protected react api endpoints', function () {
             ->getJson($endpoint)
             ->assertOk();
     }
+});
+
+test('pending handoff user can request email OTP and reach verify-otp even with session enforcement active', function () {
+    Mail::fake();
+    config([
+        'session.driver' => 'database',
+        'auth.enforce_current_session_in_tests' => true,
+        'auth.login_otp_bypass' => false,
+    ]);
+
+    $this->seed(SpatieRolePermissionSeeder::class);
+
+    $user = User::factory()->create([
+        'email' => 'handoff-otp@example.com',
+        'password' => 'password',
+        'role' => 'member',
+    ]);
+    $user->assignRole('member');
+    $user->forceFill(['current_session_id' => 'other-active-device-session'])->save();
+
+    $this->withCredentials();
+    $this->get('/sanctum/csrf-cookie')->assertNoContent();
+
+    $loginResponse = $this->postJson('/api/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertOk()
+        ->assertJsonPath('requires_approval', true);
+
+    $sessionCookie = $loginResponse->getCookie(config('session.cookie'));
+    expect($sessionCookie)->not->toBeNull();
+    $this->withCookie($sessionCookie->getName(), Str::after((string) $sessionCookie->getValue(), '|'));
+
+    // Refreshing the approval page while still pending must not kick back to /login
+    $this->get('/login/approval')->assertOk();
+
+    // Request email OTP verification instead of approving on other device
+    $otpResponse = $this->postJson('/api/login-handoffs/otp')
+        ->assertOk()
+        ->assertJsonPath('requires_otp', true)
+        ->assertJsonPath('redirect', route('otp.challenge.show'));
+
+    $afterOtpCookie = $otpResponse->getCookie(config('session.cookie'));
+    if ($afterOtpCookie) {
+        $this->withCookie($afterOtpCookie->getName(), Str::after((string) $afterOtpCookie->getValue(), '|'));
+    }
+
+    $code = '000000';
+    Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$code) {
+        $code = $mail->otpCode;
+
+        return true;
+    });
+
+    // Even if a concurrent poll dropped security.pending_otp from session,
+    // EnsureCurrentSession and OtpChallengeController recover from otp_pending handoff.
+    $this->withSession(['security.pending_otp' => false])
+        ->get('/security/verify-otp')
+        ->assertOk()
+        ->assertViewIs('public.verify-otp');
+
+    $this->post('/security/verify-otp', ['otp' => $code])
+        ->assertRedirect('/dashboard');
+
+    $handoff = LoginHandoff::query()->where('user_id', $user->id)->latest('id')->firstOrFail();
+    expect($handoff->status)->toBe('completed')
+        ->and($user->fresh()->current_session_id)->not->toBe('other-active-device-session');
+
+    $this->getJson('/api/user')
+        ->assertOk()
+        ->assertJsonPath('email', $user->email);
 });

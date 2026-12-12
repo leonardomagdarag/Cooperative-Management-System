@@ -7,17 +7,21 @@ import { api } from '../../api/client';
 import BranchBadge from '../../components/BranchBadge';
 import BranchSelect from '../../components/BranchSelect';
 import { useAuth } from '../../contexts/AuthContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import { useToast } from '../../contexts/ToastContext';
 import { validate, loanEncodeSchema, loanEditSchema, type FieldErrors } from '../../lib/validation';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Pagination from '../../components/ui/Pagination';
 import AmortizationTable from '../../components/loans/AmortizationTable';
 import PaymentHistoryTable from '../../components/loans/PaymentHistoryTable';
+import LoanAgreementSheet from '../../components/loans/LoanAgreementSheet';
+import LoanAgreementModal from '../../components/loans/LoanAgreementModal';
 import { formatPeso, todayDateInput } from '../../lib/format';
 import DateRangeFilter from '../../components/ui/DateRangeFilter';
 
 export default function LoansPage() {
     const { user } = useAuth();
+    const tutorial = useOptionalTutorial();
     const [search, setSearch] = useState('');
     const [branchFilter, setBranchFilter] = useState<number | ''>('');
     const [page, setPage] = useState(1);
@@ -28,6 +32,7 @@ export default function LoansPage() {
     const [loanStatus, setLoanStatus] = useState('');
     const [overdueToday, setOverdueToday] = useState(false);
     const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
+    const [agreementModalLoan, setAgreementModalLoan] = useState<{ id: number; loanNumber: string } | null>(null);
     const [disbursementLoan, setDisbursementLoan] = useState<any>(null);
     const [disbursementDestination, setDisbursementDestination] = useState<'cash' | 'savings'>('cash');
     const [activeTab, setActiveTab] = useState('overview');
@@ -196,10 +201,12 @@ export default function LoansPage() {
     );
 
     const detail = loanDetail?.data;
+    const canViewAgreement = !!detail && ['approved', 'active', 'paid_off'].includes(detail.loan_status);
     const tabs = [
         { key: 'overview', label: 'Overview', icon: 'fas fa-info-circle' },
         { key: 'payments', label: 'Payment History', icon: 'fas fa-history' },
         { key: 'schedule', label: 'Amortization Schedule', icon: 'fas fa-table' },
+        ...(canViewAgreement ? [{ key: 'agreement', label: 'Loan Agreement', icon: 'fas fa-file-signature' }] : []),
         { key: 'documents', label: 'Documents', icon: 'fas fa-file-alt' },
         { key: 'group', label: 'Group Members', icon: 'fas fa-users' },
     ];
@@ -223,7 +230,7 @@ export default function LoansPage() {
                     className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 block w-full p-2.5 mb-4 transition-all"
                 />
 
-                <div className="table-toolbar mb-4">
+                <div data-tour="loans-toolbar" className="table-toolbar mb-4">
                     {canViewAll && <button type="button" onClick={() => { setOverdueToday(value => !value); setLoanStatus(''); setPage(1); }} aria-pressed={overdueToday} className={`rounded-lg border px-3 py-2 text-sm font-medium ${overdueToday ? 'border-amber-600 bg-amber-50 text-amber-800' : 'border-gray-300 bg-white text-gray-700'}`}>
                         <i className="fas fa-clock mr-2"></i>{overdueToday ? 'Showing overdue today' : 'Overdue today'}
                     </button>}
@@ -244,7 +251,7 @@ export default function LoansPage() {
                         <p className="mt-4 text-sm text-gray-500">{overdueToday ? 'No loans are due or overdue today' : 'No loans found'}</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
+                    <div data-tour="loans-list" className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
                         <table className="min-w-[800px] w-full divide-y divide-gray-200 table-fixed">
                             <thead className="bg-gray-100">
                                 <tr>
@@ -283,6 +290,15 @@ export default function LoansPage() {
                                                 <button onClick={() => { setSelectedLoanId(l.id); setActiveTab('overview'); }} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer" title="View">
                                                     <i className="fas fa-eye"></i>
                                                 </button>
+                                                {['approved', 'active', 'paid_off'].includes(l.loan_status) && (
+                                                    <button
+                                                        onClick={() => setAgreementModalLoan({ id: l.id, loanNumber: l.loan_number })}
+                                                        className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                                        title="Loan Agreement / Print"
+                                                    >
+                                                        <i className="fas fa-file-signature"></i>
+                                                    </button>
+                                                )}
                                                 {canDisburse && l.loan_status === 'approved' && (
                                                     <button 
                                                         disabled={Boolean(l.approved_by && Number(l.approved_by) === Number(user?.id) && !user?.roles?.includes('admin'))}
@@ -351,13 +367,29 @@ export default function LoansPage() {
                         <div className="bg-linear-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
                             <div className="mb-1 flex items-center justify-between">
                                 <h2 className="text-lg font-bold">{detail?.loan_number || 'Loan Details'}</h2>
-                                <button onClick={() => setSelectedLoanId(null)} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white cursor-pointer"><i className="fas fa-times"></i></button>
+                                <div className="flex items-center gap-1">
+                                    {tutorial && (
+                                        <button
+                                            type="button"
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                                tutorial.openDrawer('current', 'modal-loan-details');
+                                            }}
+                                            aria-label="Quick Guide & Tutorials"
+                                            title="Quick Guide & Tutorials"
+                                            className="rounded-full p-1 text-white/80 hover:bg-white/20 hover:text-white cursor-pointer"
+                                        >
+                                            <i className="fas fa-question-circle" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                    <button type="button" onClick={() => setSelectedLoanId(null)} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white cursor-pointer"><i className="fas fa-times"></i></button>
+                                </div>
                             </div>
                             {detail?.borrower?.name && <p className="text-sm text-white/80">{detail.borrower.name} &middot; {detail.borrower.user_number}</p>}
                         </div>
 
                         {/* Tabs */}
-                        <div className="flex gap-0 border-b border-gray-200 shrink-0 px-6">
+                        <div data-tour="ld-tabs" className="flex gap-0 border-b border-gray-200 shrink-0 px-6">
                             {tabs.map(t => (
                                 <button key={t.key} onClick={() => setActiveTab(t.key)} className={`flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${activeTab === t.key ? 'border-b-2 border-emerald-600 text-emerald-600 font-semibold' : 'text-gray-500 hover:text-gray-700 border-transparent'}`}>
                                     <i className={t.icon}></i> {t.label}
@@ -371,7 +403,7 @@ export default function LoansPage() {
                             {/* Tab: Overview */}
                             {activeTab === 'overview' && detail && (
                                 <div className="space-y-4">
-                                    <div className="rounded-xl bg-gray-50 p-5">
+                                    <div data-tour="ld-summary" className="rounded-xl bg-gray-50 p-5">
                                         <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">How this loan breaks down <HelpTip text="Principal is the amount borrowed. Interest is the cost of borrowing. Added together they make up the total to be repaid." /></h3>
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                             <div className="rounded-lg border border-gray-100 bg-white p-4">
@@ -443,6 +475,11 @@ export default function LoansPage() {
                                     </p>
                                     <AmortizationTable schedule={detail?.payment_schedule} totalPaid={Number(detail?.schedule_paid ?? detail?.total_paid) || 0} compact />
                                 </div>
+                            )}
+
+                            {/* Tab: Loan Agreement */}
+                            {activeTab === 'agreement' && selectedLoanId && (
+                                <LoanAgreementSheet loanId={selectedLoanId} compact />
                             )}
 
                             {/* Tab: Documents */}
@@ -651,6 +688,11 @@ export default function LoansPage() {
                 confirmText={confirmState.confirmText}
                 variant={confirmState.variant}
                 onConfirm={confirmState.onConfirm}
+            />
+            <LoanAgreementModal
+                loanId={agreementModalLoan?.id ?? null}
+                loanNumber={agreementModalLoan?.loanNumber}
+                onClose={() => setAgreementModalLoan(null)}
             />
         </>
     );

@@ -76,6 +76,25 @@ class TicketPolicy
     }
 
     /**
+     * Determine whether the user can view ticket analytics and officer performance.
+     */
+    public function viewAnalytics(User $user): bool
+    {
+        return $user->isActive() && $user->can('tickets.analytics');
+    }
+
+    /**
+     * Determine whether the requester can submit feedback for a resolved/closed ticket.
+     */
+    public function submitFeedback(User $user, Ticket $ticket): bool
+    {
+        return $user->isActive()
+            && (int) $ticket->user_id === (int) $user->id
+            && in_array($ticket->status, ['resolved', 'closed'], true)
+            && $ticket->requester_rating === null;
+    }
+
+    /**
      * Determine whether the user can delete the ticket.
      */
     public function delete(User $user, Ticket $ticket): bool

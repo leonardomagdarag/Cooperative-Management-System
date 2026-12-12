@@ -534,6 +534,7 @@ export default function ReportsPage() {
             <PageHeader eyebrow="Finance & operations" title="Reports" description="Choose a report, review the figures, and download a copy." icon="fas fa-chart-column" />
             <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
                 <nav
+                    data-tour="reports-picker"
                     aria-label="Finance reports"
                     className="rounded-xl border border-emerald-100 bg-white p-3 lg:sticky lg:top-4"
                 >
@@ -669,7 +670,7 @@ export default function ReportsPage() {
                                 )}
                             </div>
                         </div>
-                        <div className="flex flex-wrap items-end gap-3 p-5">
+                        <div data-tour="reports-filters" className="flex flex-wrap items-end gap-3 p-5">
                             <DateRangeFilter from={dates.from} to={dates.to}
                                 onFromChange={from => setDates(value => ({ ...value, from }))}
                                 onToChange={to => setDates(value => ({ ...value, to }))}

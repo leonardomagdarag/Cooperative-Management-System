@@ -5,6 +5,7 @@ import DatePicker from '../../components/DatePicker';
 import BranchSelect from '../../components/BranchSelect';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import { validate, memberStepSchemas, memberEditStepSchemas, memberSchema, memberEditSchema, onlyDigits, formatGroupedDigits, EMPLOYMENT_TYPES, type FieldErrors } from '../../lib/validation';
 import OtpVerifyField from '../../components/OtpVerifyField';
@@ -76,6 +77,7 @@ export default function MemberWizardForm({ member, onClose }: { member: any; onC
     const { markDirty, requestClose, renderDialog } = useDiscardGuard();
     const queryClient = useQueryClient();
     const { addToast } = useToast();
+    const tutorial = useOptionalTutorial();
     const [policyToView, setPolicyToView] = useState<'terms_and_conditions' | 'privacy_policy' | null>(null);
     const { data: publicContent } = useQuery({ queryKey: ['public-content'], queryFn: () => api.get('/api/public-content') });
     const policyTitles = { terms_and_conditions: 'Terms and Agreement', privacy_policy: 'Data Privacy Policy' };
@@ -268,11 +270,27 @@ export default function MemberWizardForm({ member, onClose }: { member: any; onC
                         <h3 className="text-2xl font-bold text-white">{isEdit ? 'Edit Member' : 'Add New Member'}</h3>
                         <p className="text-sm text-cyan-50 mt-1">{isEdit ? 'Update member information' : 'Complete all required fields'}</p>
                     </div>
-                    <button type="button" onClick={requestCloseGuard} className="text-white hover:text-cyan-100 hover:bg-white/10 rounded-lg text-sm p-2 transition-colors" aria-label="Close">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                        </svg>
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                        {tutorial && (
+                            <button
+                                type="button"
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    tutorial.openDrawer('current', 'modal-member-wizard');
+                                }}
+                                className="flex h-9 w-9 items-center justify-center rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+                                aria-label="Quick Guide & Tutorials"
+                                title="Quick Guide & Tutorials"
+                            >
+                                <i className="fas fa-question-circle text-base" aria-hidden="true" />
+                            </button>
+                        )}
+                        <button type="button" onClick={requestCloseGuard} className="text-white hover:text-cyan-100 hover:bg-white/10 rounded-lg text-sm p-2 transition-colors cursor-pointer" aria-label="Close">
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Required fields notice */}
@@ -286,7 +304,7 @@ export default function MemberWizardForm({ member, onClose }: { member: any; onC
                 </div>
 
                 {/* Stepper */}
-                <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 overflow-x-auto">
+                <div data-tour="mw-steps" className="px-6 py-4 border-b border-gray-200 bg-gray-50 overflow-x-auto">
                     <ol className="flex min-w-full items-center gap-0">
                         {STEPS.map((s, i) => (
                             <li key={s} className={`flex items-center ${i === STEPS.length - 1 ? '' : 'flex-1'}`}>

@@ -4,6 +4,7 @@ import { api } from '../../api/client';
 import FallbackImage from '../../components/FallbackImage';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import { useToast } from '../../contexts/ToastContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 
 const TABS = [
     { key: 'overview', label: 'Overview' },
@@ -49,6 +50,7 @@ export default function MemberProfileModal({ memberId, onClose, onEdit, canEdit,
     const [lightbox, setLightbox] = useState<string | null>(null);
     const queryClient = useQueryClient();
     const { addToast } = useToast();
+    const tutorial = useOptionalTutorial();
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -142,12 +144,28 @@ export default function MemberProfileModal({ memberId, onClose, onEdit, canEdit,
                 <div className="relative flex max-h-[90vh] flex-col rounded-lg bg-white shadow overflow-hidden">
                     <div className="flex items-center justify-between border-b border-gray-200 bg-gradient-to-r from-cyan-600 to-emerald-600 p-5 shrink-0">
                         <h3 className="text-xl font-semibold text-white">Member Profile</h3>
-                        <button onClick={onClose} className="inline-flex items-center rounded-lg p-1.5 text-white bg-transparent hover:bg-cyan-800 transition-colors">
-                            <i className="fas fa-times text-lg"></i>
-                        </button>
+                        <div className="flex items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-member-profile');
+                                    }}
+                                    aria-label="Quick Guide & Tutorials"
+                                    title="Quick Guide & Tutorials"
+                                    className="inline-flex items-center rounded-lg p-1.5 text-white/85 bg-transparent hover:bg-cyan-800 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <i className="fas fa-question-circle text-lg" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} className="inline-flex items-center rounded-lg p-1.5 text-white bg-transparent hover:bg-cyan-800 transition-colors cursor-pointer">
+                                <i className="fas fa-times text-lg"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div className="border-b border-gray-200 bg-gray-50 shrink-0">
+                    <div data-tour="mp-tabs" className="border-b border-gray-200 bg-gray-50 shrink-0">
                         <div className="flex space-x-1 px-6 overflow-x-auto">
                             {TABS.filter(t => t.key !== 'activity' || canViewActivity).map(tab => (
                                 <button

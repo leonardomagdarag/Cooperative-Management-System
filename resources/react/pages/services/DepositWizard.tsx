@@ -174,6 +174,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
         <ServiceModal
             gradient="from-green-500 to-emerald-600"
             title="Deposit Money"
+            tutorialId="modal-deposit"
             onClose={onRequestClose}
             stepIndicator={
                 step < 99 && <StepCircles step={step} steps={totalSteps} colors={{ done: 'bg-white text-green-600', upcoming: 'bg-green-400 text-white', connector: 'bg-green-400' }} />
@@ -183,7 +184,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
                 <div className="p-6 space-y-4">
                     <h4 className="text-lg font-semibold text-gray-900 mb-4">{t('Enter Deposit Details')}</h4>
 
-                    <div>
+                    <div data-tour="dw-account-type">
                         <div className="mb-2 flex items-center gap-1.5"><label className="text-sm font-medium text-gray-700">{t('Account Type')}</label><HelpTip text="Piliin kung sa Savings o Share Capital ledger mapupunta ang deposit. Hindi ito wallet balance." /></div>
                         <select
                             value={form.account_type}
@@ -195,7 +196,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
                         </select>
                     </div>
 
-                    <div>
+                    <div data-tour="dw-amount">
                         <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-700">₱</span>
@@ -223,7 +224,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
                         />
                     </div>
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="dw-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={onRequestClose} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             Cancel
                         </button>
@@ -305,7 +306,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
 
                     {errors.transaction_mode && <span className="text-red-500 text-xs">{errors.transaction_mode}</span>}
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="dw-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={() => setStep(1)} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             <i className="fas fa-arrow-left mr-2"></i> Back
                         </button>
@@ -376,7 +377,7 @@ export default function DepositWizard({ onComplete, onRequestClose, selectedMemb
                         </div>
                     )}
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="dw-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={() => setStep(2)} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             <i className="fas fa-arrow-left mr-2"></i> Back
                         </button>

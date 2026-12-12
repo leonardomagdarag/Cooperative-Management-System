@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\SystemSetting;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketMessage;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
+use App\Services\TicketAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -229,6 +231,7 @@ class TicketController extends Controller
                 'can_reply' => Auth::user()->can('reply', $ticket),
                 'can_update_status' => Auth::user()->can('updateStatus', $ticket),
                 'can_assign' => Auth::user()->can('assign', $ticket),
+                'can_submit_feedback' => Auth::user()->can('submitFeedback', $ticket),
             ],
         ]);
     }
@@ -273,15 +276,23 @@ class TicketController extends Controller
                 }
             }
 
-            // Auto-transition status on active communication
+            // Auto-transition status and track first response / reopen metrics
             if (! $isInternal) {
                 $ticket->last_reply_at = now();
+
+                if ($user->isSupportStaff() && (int) $user->id !== (int) $ticket->user_id && $ticket->first_response_at === null) {
+                    $ticket->first_response_at = now();
+                    $ticket->first_responded_by = $user->id;
+                }
 
                 if ($user->isSupportStaff() && $ticket->status === 'open') {
                     $ticket->status = 'in_progress';
                 } elseif (! $user->isSupportStaff() && $ticket->status === 'resolved') {
                     $ticket->status = 'in_progress';
                     $ticket->resolved_at = null;
+                    $ticket->auto_closed = false;
+                    $ticket->closed_reason = null;
+                    $ticket->reopened_count = ((int) $ticket->reopened_count) + 1;
                 }
 
                 $ticket->save();
@@ -325,11 +336,20 @@ class TicketController extends Controller
 
         if ($newStatus === 'resolved') {
             $ticket->resolved_at = now();
+            $ticket->auto_closed = false;
+            $ticket->closed_reason = null;
         } elseif ($newStatus === 'closed') {
             $ticket->closed_at = now();
+            $ticket->auto_closed = false;
+            $ticket->closed_reason = 'manual';
         } elseif (in_array($newStatus, ['open', 'in_progress'], true)) {
+            if (in_array($oldStatus, ['resolved', 'closed'], true)) {
+                $ticket->reopened_count = ((int) $ticket->reopened_count) + 1;
+            }
             $ticket->resolved_at = null;
             $ticket->closed_at = null;
+            $ticket->auto_closed = false;
+            $ticket->closed_reason = null;
         }
 
         $ticket->save();
@@ -401,6 +421,126 @@ class TicketController extends Controller
         ]);
     }
 
+    /**
+     * Get ticket SLA statistics and per-officer performance metrics.
+     */
+    public function analytics(Request $request, TicketAnalyticsService $analytics): JsonResponse
+    {
+        Gate::authorize('viewAnalytics', Ticket::class);
+
+        $validated = $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+            'priority' => 'nullable|in:low,medium,high,urgent',
+            'category' => 'nullable|string|max:50',
+        ]);
+
+        return response()->json([
+            'data' => $analytics->build($validated),
+        ]);
+    }
+
+    /**
+     * Get automated ticket closing settings.
+     */
+    public function autoCloseSettings(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->can('tickets.analytics') || $user->can('settings.view') || $user->can('settings.update')), 403);
+
+        return response()->json([
+            'data' => [
+                'enabled' => (bool) SystemSetting::get('ticket_auto_close_enabled', true),
+                'hours' => max(1, (int) SystemSetting::get('ticket_auto_close_hours', 24)),
+            ],
+        ]);
+    }
+
+    /**
+     * Update automated ticket closing settings (admin only).
+     */
+    public function updateAutoCloseSettings(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->can('settings.update'), 403);
+
+        $validated = $request->validate([
+            'enabled' => 'required|boolean',
+            'hours' => 'required|integer|min:1|max:720',
+        ]);
+
+        SystemSetting::set('ticket_auto_close_enabled', (bool) $validated['enabled'], 'boolean', 'tickets');
+        SystemSetting::set('ticket_auto_close_hours', (int) $validated['hours'], 'number', 'tickets');
+
+        app(AuditLogService::class)->log(
+            'ticket.auto_close_settings_updated',
+            'Ticket auto-close settings updated.',
+            'system_setting',
+            null,
+            $user,
+            [
+                'enabled' => (bool) $validated['enabled'],
+                'hours' => (int) $validated['hours'],
+            ]
+        );
+
+        return response()->json([
+            'message' => 'Ticket auto-close settings updated.',
+            'data' => [
+                'enabled' => (bool) SystemSetting::get('ticket_auto_close_enabled', true),
+                'hours' => max(1, (int) SystemSetting::get('ticket_auto_close_hours', 24)),
+            ],
+        ]);
+    }
+
+    /**
+     * Submit requester satisfaction rating and feedback on a resolved or closed ticket.
+     */
+    public function submitFeedback(Request $request, Ticket $ticket): JsonResponse
+    {
+        Gate::authorize('submitFeedback', $ticket);
+
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'helpful' => 'required|boolean',
+            'feedback' => 'nullable|string|max:1000',
+        ]);
+
+        $ticket->forceFill([
+            'requester_rating' => (int) $validated['rating'],
+            'requester_helpful' => (bool) $validated['helpful'],
+            'requester_feedback' => filled($validated['feedback'] ?? null) ? trim((string) $validated['feedback']) : null,
+            'rated_at' => now(),
+        ])->save();
+
+        app(AuditLogService::class)->log(
+            'ticket.feedback_submitted',
+            "Requester rated ticket {$ticket->ticket_number}.",
+            'ticket',
+            $ticket,
+            $request->user(),
+            [
+                'rating' => $ticket->requester_rating,
+                'helpful' => $ticket->requester_helpful,
+            ]
+        );
+
+        $ticket->load([
+            'user.personalData',
+            'user.roles',
+            'assignee.personalData',
+            'assignee.roles',
+            'messages.user.personalData',
+            'messages.user.roles',
+            'messages.attachments',
+        ]);
+
+        return response()->json([
+            'message' => 'Thank you for your feedback!',
+            'data' => $this->serializeTicketDetail($ticket, $request->user()),
+        ]);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Serialization helpers
     // ─────────────────────────────────────────────────────────────────────────
@@ -432,6 +572,12 @@ class TicketController extends Controller
             'assigned_to' => $t->assigned_to,
             'assignee_name' => $assigneeName,
             'last_reply_at' => $t->last_reply_at?->toISOString(),
+            'first_response_at' => $t->first_response_at?->toISOString(),
+            'auto_closed' => (bool) $t->auto_closed,
+            'closed_reason' => $t->closed_reason,
+            'reopened_count' => (int) ($t->reopened_count ?? 0),
+            'requester_rating' => $t->requester_rating !== null ? (int) $t->requester_rating : null,
+            'requester_helpful' => $t->requester_helpful !== null ? (bool) $t->requester_helpful : null,
             'created_at' => $t->created_at?->toISOString(),
             'created_at_human' => $t->created_at?->diffForHumans(),
             'latest_message_snippet' => $latestSnippet,
@@ -459,8 +605,16 @@ class TicketController extends Controller
             'assigned_to' => $t->assigned_to,
             'assignee_name' => $assigneeName,
             'last_reply_at' => $t->last_reply_at?->toISOString(),
+            'first_response_at' => $t->first_response_at?->toISOString(),
             'resolved_at' => $t->resolved_at?->toISOString(),
             'closed_at' => $t->closed_at?->toISOString(),
+            'reopened_count' => (int) ($t->reopened_count ?? 0),
+            'auto_closed' => (bool) $t->auto_closed,
+            'closed_reason' => $t->closed_reason,
+            'requester_rating' => $t->requester_rating !== null ? (int) $t->requester_rating : null,
+            'requester_helpful' => $t->requester_helpful !== null ? (bool) $t->requester_helpful : null,
+            'requester_feedback' => $t->requester_feedback,
+            'rated_at' => $t->rated_at?->toISOString(),
             'created_at' => $t->created_at?->toISOString(),
             'created_at_human' => $t->created_at?->diffForHumans(),
             'messages' => $t->messages

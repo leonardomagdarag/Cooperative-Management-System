@@ -170,7 +170,7 @@ export default function HelpSupportTab() {
             />
 
             {/* Sub-tab Switcher */}
-            <div className="flex items-center gap-2 border-b border-gray-200">
+            <div data-tour="help-subtabs" className="flex items-center gap-2 border-b border-gray-200">
                 <button
                     type="button"
                     onClick={() => handleSubTabChange('faqs')}
@@ -220,7 +220,7 @@ export default function HelpSupportTab() {
             {activeSubTab === 'faqs' && !isEditing && (
                 <div className="space-y-6">
                     {/* Search & Categories Bar */}
-                    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs space-y-4">
+                    <div data-tour="help-faq-search" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs space-y-4">
                         <div className="relative">
                             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
                                 <i className="fas fa-search text-sm"></i>

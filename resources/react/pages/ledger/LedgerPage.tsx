@@ -277,7 +277,7 @@ export default function LedgerPage() {
                 )}
 
                 {/* Tab filters */}
-                <div className="flex gap-2 mb-3 border-b border-gray-200">
+                <div data-tour="ledger-category-tabs" className="flex gap-2 mb-3 border-b border-gray-200">
                     {['all', 'deposit', 'withdrawal', 'loan_payment', 'loan_disbursement', 'interest', 'fee', 'corrections'].map(c => (
                         <button key={c} onClick={() => { setCategory(c); setPage(1); }} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${category === c ? 'border-b-2 border-emerald-600 text-emerald-600 font-semibold' : 'text-gray-500 hover:text-gray-700 border-transparent'}`}>
                             {c === 'all' ? 'All' : c === 'corrections' ? 'Corrections' : getTypeLabel(c)}
@@ -292,7 +292,7 @@ export default function LedgerPage() {
                     onChange={e => { setSearch(e.target.value); setPage(1); }}
                     className="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full p-2.5 mb-4"
                 />
-                <div className="table-toolbar mb-4">
+                <div data-tour="ledger-toolbar" className="table-toolbar mb-4">
                     <DateRangeFilter initialPreset="today" from={from} to={to} onFromChange={value => { setFrom(value); setPage(1); }} onToChange={value => { setTo(value); setPage(1); }} />
                     <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} aria-label="Filter transactions by status" className="rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm"><option value="all">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
                     {canAssignBranch && <div className="w-full sm:w-64"><BranchSelect label="" value={branchFilter} onChange={v => { setBranchFilter(v); setPage(1); }} allLabel="All branches" /></div>}
@@ -307,7 +307,7 @@ export default function LedgerPage() {
                         <p className="mt-4 text-sm text-gray-500">No transactions found</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                    <div data-tour="ledger-table" className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
                         <table className="min-w-[850px] w-full divide-y divide-gray-200 table-fixed">
                             <thead className="bg-gray-100">
                                 <tr>

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\LoanProduct;
+use App\Support\LoanAgreementTemplates;
 use Illuminate\Database\Seeder;
 
 class LoanProductSeeder extends Seeder
@@ -70,9 +71,17 @@ class LoanProductSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
-            LoanProduct::updateOrCreate([
+            $record = LoanProduct::firstOrNew([
                 'code' => $product['code'],
-            ], $product);
+            ]);
+            $record->fill($product);
+            if ($record->agreement_template === null) {
+                $record->agreement_template = LoanAgreementTemplates::defaultFor(
+                    $product['base_type'],
+                    $product['name']
+                );
+            }
+            $record->save();
         }
     }
 }

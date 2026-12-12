@@ -32,35 +32,90 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('otp.challenge.verify') }}" class="space-y-4">
+        <form method="POST" action="{{ route('otp.challenge.verify') }}" class="space-y-4" data-otp-verify-form>
             @csrf
             <label for="otp" class="block text-sm font-medium text-slate-700">Verification code</label>
             <input id="otp" name="otp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus class="public-input text-center text-xl tracking-[0.4em]" autocomplete="one-time-code">
-            <button type="submit" class="public-btn public-btn-primary w-full">Verify and continue</button>
+            <button type="submit" data-otp-submit class="public-btn public-btn-primary w-full">Verify and continue</button>
         </form>
 
         @if (auth()->check() && app(\App\Services\SecurityOtpService::class)->userHasVerifiedPhone(auth()->user()))
             <div class="mt-3 flex items-center justify-between text-sm">
-                <form method="POST" action="{{ route('otp.challenge.resend') }}">
+                <form method="POST" action="{{ route('otp.challenge.resend') }}" data-otp-once-form>
                     @csrf
                     <button type="submit" class="font-medium text-emerald-700 hover:text-emerald-800">Resend email</button>
                 </form>
-                <form method="POST" action="{{ route('otp.challenge.resend_sms') }}">
+                <form method="POST" action="{{ route('otp.challenge.resend_sms') }}" data-otp-once-form>
                     @csrf
                     <button type="submit" class="font-medium text-emerald-700 hover:text-emerald-800">Send via SMS instead</button>
                 </form>
             </div>
         @else
-            <form method="POST" action="{{ route('otp.challenge.resend') }}" class="mt-3 text-center">
+            <form method="POST" action="{{ route('otp.challenge.resend') }}" class="mt-3 text-center" data-otp-once-form>
                 @csrf
                 <button type="submit" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">Resend code</button>
             </form>
         @endif
 
-        <form method="POST" action="{{ route('logout') }}" class="mt-4 border-t border-slate-100 pt-4 text-center">
+        <form method="POST" action="{{ route('logout') }}" class="mt-4 border-t border-slate-100 pt-4 text-center" data-otp-once-form>
             @csrf
             <button type="submit" class="text-sm font-medium text-slate-500 hover:text-slate-700">Sign out</button>
         </form>
     </main>
+    <script>
+        (function () {
+            var otpInput = document.getElementById('otp');
+            var verifyForm = document.querySelector('[data-otp-verify-form]');
+            var formLocked = false;
+
+            if (otpInput) {
+                var sanitize = function () {
+                    var digits = (otpInput.value || '').replace(/\D+/g, '').slice(0, 6);
+                    if (otpInput.value !== digits) {
+                        otpInput.value = digits;
+                    }
+                };
+                otpInput.addEventListener('input', sanitize);
+                otpInput.addEventListener('paste', function () {
+                    setTimeout(sanitize, 0);
+                });
+            }
+
+            if (verifyForm) {
+                verifyForm.addEventListener('submit', function (event) {
+                    if (otpInput) {
+                        otpInput.value = (otpInput.value || '').replace(/\D+/g, '').slice(0, 6);
+                    }
+                    if (formLocked) {
+                        event.preventDefault();
+                        return;
+                    }
+                    formLocked = true;
+                    var btn = verifyForm.querySelector('[data-otp-submit]');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Verifying...';
+                        btn.classList.add('opacity-70', 'cursor-wait');
+                    }
+                });
+            }
+
+            document.querySelectorAll('[data-otp-once-form]').forEach(function (form) {
+                var submitted = false;
+                form.addEventListener('submit', function (event) {
+                    if (submitted) {
+                        event.preventDefault();
+                        return;
+                    }
+                    submitted = true;
+                    var btn = form.querySelector('button[type="submit"]');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-60', 'cursor-wait');
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

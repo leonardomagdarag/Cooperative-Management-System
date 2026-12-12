@@ -71,7 +71,7 @@ export default function TreasurerOverview() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div data-tour="officer-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
                     <div className="flex items-center justify-between mb-3">
                         <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
@@ -173,7 +173,7 @@ export default function TreasurerOverview() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div data-tour="officer-charts" className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                     <div className="px-6 py-4 border-b border-gray-100">
                         <h2 className="text-base font-bold text-gray-900">Recent Transactions</h2>

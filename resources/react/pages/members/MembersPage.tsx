@@ -176,7 +176,7 @@ export default function MembersPage() {
                         </div>
                     </div>
 
-                    <div className="table-toolbar mt-4">
+                    <div data-tour="members-toolbar" className="table-toolbar mt-4">
                         <DateRangeFilter from={from} to={to} onFromChange={value => { setFrom(value); setPage(1); }} onToChange={value => { setTo(value); setPage(1); }} />
                         <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
                             Member status
@@ -201,7 +201,7 @@ export default function MembersPage() {
                 </div>
             </div>
 
-            <div className="flex flex-col">
+            <div data-tour="members-list" className="flex flex-col">
                 <div className="overflow-x-auto">
                     <div className="inline-block min-w-full align-middle">
                         <div className="overflow-hidden shadow">

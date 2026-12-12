@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 
 interface ServiceModalProps {
     gradient: string;
@@ -11,6 +12,8 @@ interface ServiceModalProps {
     sticky?: boolean;
     headerRowClassName?: string;
     maxWidth?: string;
+    tutorialId?: string;
+    hideHelp?: boolean;
     onClose: () => void;
     children: ReactNode;
 }
@@ -25,10 +28,13 @@ export default function ServiceModal({
     sticky,
     headerRowClassName = 'flex items-center justify-between mb-4',
     maxWidth = 'max-w-md',
+    tutorialId,
+    hideHelp = false,
     onClose,
     children,
 }: ServiceModalProps) {
     const { t } = useLanguage();
+    const tutorial = useOptionalTutorial();
     return (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" onClick={onClose}>
             <div className="absolute inset-0 bg-black opacity-25" />
@@ -55,11 +61,27 @@ export default function ServiceModal({
                                 {subtitle && <p className={subtitleClassName}>{subtitle}</p>}
                             </div>
                         )}
-                        <button type="button" onClick={onClose} aria-label="Close / Isara" className="text-white hover:text-gray-200">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {tutorial && !hideHelp && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', tutorialId);
+                                    }}
+                                    aria-label={t('Quick Guide & Tutorials')}
+                                    title={t('Quick Guide & Tutorials')}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <i className="fas fa-question-circle text-base" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} aria-label="Close / Isara" className="text-white hover:text-gray-200 cursor-pointer">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                     {stepIndicator}
                 </div>

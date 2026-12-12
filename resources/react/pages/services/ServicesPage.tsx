@@ -256,28 +256,34 @@ export default function ServicesPage() {
             <PageHeader  title={<>{t(isOfficer ? 'Services & approvals' : 'How can we help you?')} <HelpTip text="Choose a service to start a deposit, withdrawal, loan application, or loan payment. Officers can review pending requests without selecting a member." /></>} description={t(isOfficer ? 'Review pending work or select a member to process a service.' : 'Choose a service to get started. You can check your account and request status below.')} icon="fas fa-hand-holding-heart" />
 
             {isOfficer && (canApprove || canReviewLoans) && (
-                <section aria-labelledby="services-review-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <h2 id="services-review-title" className="text-xl font-bold text-slate-900">Needs your review</h2>
-                    <p className="mt-1 mb-5 text-sm text-slate-600">Open a queue to review requests across members. No member selection is needed.</p>
+                <section data-tour="services-review-queue" aria-labelledby="services-review-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    <div className="mb-3">
+                        <h2 id="services-review-title" className="text-lg font-bold text-slate-900">Needs your review</h2>
+                        <p className="mt-0.5 text-sm text-slate-600">Open a queue to review requests across members. No member selection is needed.</p>
+                    </div>
                     <div className={`grid grid-cols-1 ${canApprove && canReviewLoans ? 'md:grid-cols-2' : ''} gap-3`}>
                         {canApprove && (
-                            <button type="button" onClick={() => openService('approve')} className="group relative rounded-xl border border-amber-200 bg-amber-50 p-4 text-left transition-colors hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+                            <button type="button" onClick={() => openService('approve')} className="group flex items-center gap-3.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left transition-colors hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500" aria-hidden="true"><i className="fas fa-clipboard-check text-white text-lg"></i></span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-bold text-gray-900">Approve Transactions</span>
+                                    <span className="block text-xs text-gray-600">Review and approve pending member requests</span>
+                                </span>
                                 {pendingCount > 0 && (
-                                    <span className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">{pendingCount}</span>
+                                    <span className="shrink-0 bg-red-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center">{pendingCount}</span>
                                 )}
-                                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500" aria-hidden="true"><i className="fas fa-clipboard-check text-white text-xl"></i></span>
-                                <span className="block text-base font-bold text-gray-900">Approve Transactions</span>
-                                <span className="mt-1 block text-sm text-gray-600">Review and approve pending member requests</span>
                             </button>
                         )}
                         {canReviewLoans && (
-                            <button type="button" onClick={() => openService('loan-review')} className="group relative rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-left transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                            <button type="button" onClick={() => openService('loan-review')} className="group flex items-center gap-3.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-left transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600" aria-hidden="true"><i className="fas fa-file-alt text-white text-lg"></i></span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-bold text-gray-900">Loan Applications</span>
+                                    <span className="block text-xs text-gray-600">Review and endorse pending loan applications</span>
+                                </span>
                                 {pendingLoanReviews > 0 && (
-                                    <span className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">{pendingLoanReviews}</span>
+                                    <span className="shrink-0 bg-red-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center">{pendingLoanReviews}</span>
                                 )}
-                                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600" aria-hidden="true"><i className="fas fa-file-alt text-white text-xl"></i></span>
-                                <span className="block text-base font-bold text-gray-900">Loan Applications</span>
-                                <span className="mt-1 block text-sm text-gray-600">Review and endorse pending loan applications</span>
                             </button>
                         )}
                     </div>
@@ -285,7 +291,7 @@ export default function ServicesPage() {
             )}
 
             {isOfficer && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div data-tour="services-member-picker" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <div className="mb-4 flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700"><i className="fas fa-user-tie" aria-hidden="true"></i></span>
                         <div>
@@ -371,8 +377,31 @@ export default function ServicesPage() {
                 </div>
             )}
 
-            {!isOfficer && (
+            {isOfficer && hasSelectedMember && (
                 <section aria-labelledby="services-overview-title" className="space-y-4">
+                    <div>
+                        <h2 id="services-overview-title" className="text-lg font-bold text-slate-900">{`${selectedMember.name}'s overview`}</h2>
+                        <p className="text-sm text-slate-600">{t('Balances and activity for the selected member.')}</p>
+                    </div>
+                    <div className={`grid grid-cols-1 ${gridCols} gap-4`}>
+                        <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border-l-4 border-green-500">
+                            <p className="text-sm font-medium text-green-700 mb-1">{t('Savings Balance')}</p>
+                            <p className="text-2xl font-bold text-green-900">{selectedMemberDetail ? `₱${Number(savingsBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</p>
+                        </div>
+                        <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-5 border-l-4 border-blue-500">
+                            <p className="text-sm font-medium text-blue-700 mb-1">{t('Share Capital')}</p>
+                            <p className="text-2xl font-bold text-blue-900">{selectedMemberDetail ? `₱${Number(shareCapitalBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</p>
+                        </div>
+                        <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border-l-4 border-purple-500">
+                            <p className="text-sm font-medium text-purple-700 mb-1">{t('Active Loans')}</p>
+                            <p className="text-2xl font-bold text-purple-900">{selectedMemberDetail ? activeLoanCount : '—'}</p>
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {!isOfficer && (
+                <section data-tour="services-pending" aria-labelledby="services-overview-title" className="space-y-4">
                     <div>
                         <h2 id="services-overview-title" className="text-lg font-bold text-slate-900">{t('Your accounts at a glance')}</h2>
                         <p className="text-sm text-slate-600">{t('Your current balances and request activity.')}</p>
@@ -400,7 +429,7 @@ export default function ServicesPage() {
                 </section>
             )}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <section data-tour="services-cards" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-5">
                     {isOfficer && <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Step 2</p>}
                     <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{t('Choose a service')}</h2>
@@ -540,33 +569,6 @@ export default function ServicesPage() {
                     </div>
                 )}
             </section>
-
-            {isOfficer && hasSelectedMember && <section aria-labelledby="services-overview-title" className="space-y-4">
-                <div>
-                    <h2 id="services-overview-title" className="text-lg font-bold text-slate-900">{isOfficer ? `${selectedMember.name}'s overview` : t('Your accounts at a glance')}</h2>
-                    <p className="text-sm text-slate-600">{t(isOfficer ? 'Balances and activity for the selected member.' : 'Your current balances and request activity.')}</p>
-                </div>
-                <div className={`grid grid-cols-1 ${gridCols} gap-4`}>
-                <>
-                        <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border-l-4 border-green-500">
-                            <p className="text-sm font-medium text-green-700 mb-1">{t('Savings Balance')}</p>
-                            <p className="text-2xl font-bold text-green-900">{hasSelectedMember ? (selectedMemberDetail ? `₱${Number(savingsBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—') : !isOfficer && !dashboardData ? '—' : `₱${Number(savingsBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-5 border-l-4 border-blue-500">
-                            <p className="text-sm font-medium text-blue-700 mb-1">{t('Share Capital')}</p>
-                            <p className="text-2xl font-bold text-blue-900">{hasSelectedMember ? (selectedMemberDetail ? `₱${Number(shareCapitalBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—') : !isOfficer && !dashboardData ? '—' : `₱${Number(shareCapitalBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}</p>
-                        </div>
-                </>
-                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border-l-4 border-purple-500">
-                    <p className="text-sm font-medium text-purple-700 mb-1">{t('Active Loans')}</p>
-                    <p className="text-2xl font-bold text-purple-900">{hasSelectedMember ? (selectedMemberDetail ? activeLoanCount : '—') : !isOfficer && !dashboardData ? '—' : activeLoanCount}</p>
-                </div>
-                {!isOfficer && <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-5 border-l-4 border-orange-500">
-                    <p className="text-sm font-medium text-orange-700 mb-1">{t('Pending Requests')}</p>
-                    <p className="text-2xl font-bold text-orange-900">{myPendingCount}</p>
-                </div>}
-                </div>
-            </section>}
 
             {!isOfficer && myPendingRequests.length > 0 && (
                 <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-orange-500">

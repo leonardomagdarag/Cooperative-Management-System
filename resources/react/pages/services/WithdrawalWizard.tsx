@@ -171,6 +171,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
         <ServiceModal
             gradient="from-orange-500 to-red-600"
             title="Withdraw Money"
+            tutorialId="modal-withdrawal"
             onClose={onRequestClose}
             stepIndicator={
                 step < 99 && step < 5 && <StepCircles step={step} steps={stepCount} colors={{ done: 'bg-white text-orange-600', upcoming: 'bg-orange-400 text-white', connector: 'bg-orange-400' }} />
@@ -180,7 +181,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                 <div className="p-6 space-y-4">
                     <h4 className="text-lg font-semibold text-gray-900 mb-4">{t('Enter Withdrawal Details')}</h4>
 
-                    <div className="bg-green-50 border-l-4 border-green-400 p-4">
+                    <div data-tour="ww-balance" className="bg-green-50 border-l-4 border-green-400 p-4">
                         <p className="text-sm text-green-700">
                             <strong>Current Balance:</strong> {peso(balance)} <HelpTip text="Ang available balance ang puwede mong i-withdraw ngayon. Hindi kasama rito ang amount ng pending withdrawals." />
                         </p>
@@ -192,7 +193,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                         )}
                     </div>
 
-                    <div>
+                    <div data-tour="ww-amount">
                         <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-700">₱</span>
@@ -224,7 +225,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                         accent="orange"
                     />
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="ww-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={onComplete} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             Cancel
                         </button>
@@ -290,7 +291,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                         </div>
                     )}
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="ww-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={() => setStep(1)} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             <i className="fas fa-arrow-left mr-2"></i> Back
                         </button>
@@ -330,7 +331,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
                         </p>
                     </div>
 
-                    <div className="flex gap-3 pt-4">
+                    <div data-tour="ww-actions" className="flex gap-3 pt-4">
                         <button type="button" onClick={() => setStep(2)} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
                             <i className="fas fa-arrow-left mr-2"></i> Back
                         </button>

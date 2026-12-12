@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
+import { useTutorial } from '../contexts/TutorialContext';
 import NotificationDropdown from './NotificationDropdown';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -17,6 +18,7 @@ export default function Header() {
     const { t } = useLanguage();
     const { user } = useAuth();
     const { isOpen, toggle, toggleMobile } = useSidebar();
+    const { openDrawer } = useTutorial();
     const navigate = useNavigate();
 
     const [query, setQuery] = useState('');
@@ -151,7 +153,7 @@ export default function Header() {
                         </svg>
                     </button>
 
-                    <div className="hidden md:block">
+                    <div className="hidden md:block" data-tour="header-search">
                         <div className="relative" ref={containerRef}>
                             <span className="absolute -translate-y-1/2 pointer-events-none left-4 top-1/2">
                                 <svg className="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none">
@@ -235,21 +237,27 @@ export default function Header() {
                         <i className="fas fa-search text-sm"></i>
                     </button>
 
-                    <NotificationDropdown />
+                    <div data-tour="header-notifications">
+                        <NotificationDropdown />
+                    </div>
 
                     <button
                         type="button"
-                        onClick={() => navigate('/dashboard/settings?tab=help-support', { state: { tab: 'help-support' } })}
-                        className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
-                        title={t('Help & Support')}
-                        aria-label={t('Help and Support')}
+                        data-tour="header-help"
+                        onClick={() => openDrawer('current')}
+                        className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                        title={t('Quick Guide & Tutorials')}
+                        aria-label={t('Quick Guide & Tutorials')}
                     >
                         <i className="fas fa-question-circle text-base"></i>
                     </button>
 
-                    <LanguageSwitcher compact />
+                    <div data-tour="header-language">
+                        <LanguageSwitcher compact />
+                    </div>
 
                     <button
+                        data-tour="header-profile"
                         onClick={() => navigate('/dashboard/profile')}
                         className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-gray-200 hover:opacity-80 transition-opacity cursor-pointer"
                         title={t('View my profile')}

@@ -9,6 +9,35 @@ import ModalHeader from '../../components/ui/ModalHeader';
 import HelpTip from '../../components/ui/HelpTip';
 import SettingsTabHeader from '../settings/SettingsTabHeader';
 
+interface AgreementTemplate {
+    header_cooperative: string;
+    header_address: string;
+    title: string;
+    promise_clause: string;
+    show_insurance_column: boolean;
+    show_share_capital_column: boolean;
+    show_savings_column: boolean;
+    insurance_mode: 'fixed' | 'percent';
+    insurance_value: number;
+    share_capital_mode: 'fixed' | 'percent';
+    share_capital_value: number;
+    savings_mode: 'fixed' | 'percent';
+    savings_value: number;
+    total_column_label: string;
+    penalty_clause: string;
+    signing_clause: string;
+    borrower_signature_label: string;
+    witness_signature_label: string;
+    include_co_borrower: boolean;
+    co_borrower_heading: string;
+    co_borrower_clause: string;
+    co_borrower_signature_label: string;
+    approval_heading: string;
+    approval_clause: string;
+    general_manager_name: string;
+    general_manager_title: string;
+}
+
 interface LoanProduct {
     id: number; code: string; name: string; description: string; base_type: string;
     icon: string; interest_rate: number; max_amount: number; max_term: number;
@@ -17,6 +46,7 @@ interface LoanProduct {
     is_active: boolean; requires_no_existing_loan: boolean; minimum_share_capital: number;
     minimum_membership_years: number; required_co_makers: number; requires_interview: boolean;
     requires_special_eligibility: boolean; sort_order: number;
+    agreement_template?: AgreementTemplate;
 }
 
 const emptyProduct: Partial<LoanProduct> = {
@@ -40,6 +70,7 @@ const peso = (v: number) => 'â‚±' + Number(v).toLocaleString(undefined, { mi
 
 export default function LoanProductsPage() {
     const [showModal, setShowModal] = useState(false);
+    const [showTemplateEditor, setShowTemplateEditor] = useState(false);
     const [editing, setEditing] = useState<LoanProduct | null>(null);
     const [expandedId, setExpandedId] = useState<number | null>(null);
     const [form, setForm] = useState<Partial<LoanProduct>>(emptyProduct);
@@ -95,10 +126,55 @@ export default function LoanProductsPage() {
 
     const products: LoanProduct[] = data?.data?.data ?? [];
     const canManage = data?.data?.can_manage;
+    const agreementDefaults: Record<string, AgreementTemplate> = data?.data?.agreement_defaults ?? {};
+    const agreementPlaceholders: { token: string; description: string }[] = data?.data?.agreement_placeholders ?? [];
 
-    const openEdit = (p: LoanProduct) => { reset(); setEditing(p); setForm(p); setErrors({}); setShowModal(true); };
-    const openCreate = () => { reset(); setEditing(null); setForm(emptyProduct); setErrors({}); setShowModal(true); };
+    const defaultTemplateFor = (baseType: string): AgreementTemplate | undefined =>
+        agreementDefaults[baseType] ?? agreementDefaults.business;
+
+    const openEdit = (p: LoanProduct, focusTemplate = false) => {
+        reset();
+        setEditing(p);
+        setForm({
+            ...p,
+            agreement_template: p.agreement_template ?? defaultTemplateFor(p.base_type),
+        });
+        setShowTemplateEditor(focusTemplate);
+        setErrors({});
+        setShowModal(true);
+    };
+    const openCreate = () => {
+        reset();
+        setEditing(null);
+        setForm({
+            ...emptyProduct,
+            agreement_template: defaultTemplateFor(emptyProduct.base_type || 'business'),
+        });
+        setShowTemplateEditor(false);
+        setErrors({});
+        setShowModal(true);
+    };
     const requestCloseGuard = () => requestClose(() => { setShowModal(false); setEditing(null); });
+
+    const setTemplateField = (key: keyof AgreementTemplate, value: any) => {
+        markDirty();
+        const fallback = defaultTemplateFor(form.base_type || 'business') as AgreementTemplate;
+        setForm(f => ({
+            ...f,
+            agreement_template: {
+                ...(f.agreement_template ?? fallback),
+                [key]: value,
+            },
+        }));
+    };
+
+    const resetTemplateToDefault = () => {
+        const def = defaultTemplateFor(form.base_type || 'business');
+        if (!def) return;
+        markDirty();
+        setForm(f => ({ ...f, agreement_template: { ...def } }));
+        addToast('Agreement template reset to cooperative default', 'info');
+    };
 
     const activeCount = products.filter(p => p.is_active).length;
     const inactiveCount = products.length - activeCount;
@@ -183,7 +259,7 @@ export default function LoanProductsPage() {
                     )}
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div data-tour="loan-products-list" className="space-y-3">
                     {products.map(p => {
                         const open = expandedId === p.id;
                         const typeBadge = p.base_type === 'group' ? 'bg-purple-50 text-purple-700' : p.base_type === 'special' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700';
@@ -319,7 +395,13 @@ export default function LoanProductsPage() {
                                         </div>
 
                                         {canManage && (
-                                            <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
+                                            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-4">
+                                                <button
+                                                    onClick={() => openEdit(p, true)}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition-colors"
+                                                >
+                                                    <i className="fa-solid fa-file-signature text-xs"></i> Agreement Template
+                                                </button>
                                                 <button
                                                     onClick={() => openEdit(p)}
                                                     className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-300 transition-colors"
@@ -512,6 +594,208 @@ export default function LoanProductsPage() {
                                         </div>
                                     </fieldset>
                                     </fieldset>
+
+                                    <fieldset className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <legend className="px-1 text-sm font-semibold text-indigo-950">Loan Agreement Template</legend>
+                                                <p className="text-xs text-gray-600">Customize clauses, payment table columns, and General Manager signatory block printed upon loan approval.</p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                {showTemplateEditor && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={resetTemplateToDefault}
+                                                        className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
+                                                    >
+                                                        <i className="fas fa-rotate-left mr-1"></i> Reset Default
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowTemplateEditor(v => !v)}
+                                                    className="rounded-lg border border-indigo-300 bg-white px-3 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 transition-colors cursor-pointer"
+                                                >
+                                                    <i className={`fas fa-chevron-${showTemplateEditor ? 'up' : 'down'} mr-1`}></i>
+                                                    {showTemplateEditor ? 'Hide Editor' : 'Customize Template'}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {showTemplateEditor && form.agreement_template && (
+                                            <div className="space-y-4 border-t border-indigo-100 pt-4">
+                                                {agreementPlaceholders.length > 0 && (
+                                                    <div className="rounded-lg border border-indigo-100 bg-white p-3">
+                                                        <p className="mb-2 text-xs font-semibold text-gray-700">Supported placeholders (automatically filled upon loan approval):</p>
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {agreementPlaceholders.map(ph => (
+                                                                <span
+                                                                    key={ph.token}
+                                                                    title={ph.description}
+                                                                    className="inline-flex items-center rounded bg-indigo-50 px-2 py-0.5 font-mono text-[11px] text-indigo-800 border border-indigo-100"
+                                                                >
+                                                                    {ph.token}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <TextInput
+                                                        label="Cooperative Header Name"
+                                                        value={form.agreement_template.header_cooperative}
+                                                        onChange={v => setTemplateField('header_cooperative', v)}
+                                                    />
+                                                    <TextInput
+                                                        label="Agreement Title"
+                                                        value={form.agreement_template.title}
+                                                        onChange={v => setTemplateField('title', v)}
+                                                    />
+                                                </div>
+                                                <TextInput
+                                                    label="Cooperative Address Line"
+                                                    value={form.agreement_template.header_address}
+                                                    onChange={v => setTemplateField('header_address', v)}
+                                                />
+
+                                                <TemplateTextarea
+                                                    label="Repayment Promise Clause (Section 3)"
+                                                    value={form.agreement_template.promise_clause}
+                                                    onChange={v => setTemplateField('promise_clause', v)}
+                                                    rows={3}
+                                                />
+
+                                                <div className="rounded-lg border border-gray-200 bg-white p-3 space-y-3">
+                                                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Installment Table Columns &amp; Default Deductions</p>
+                                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                                        <Checkbox label="Insurance column" checked={!!form.agreement_template.show_insurance_column} onChange={v => setTemplateField('show_insurance_column', v)} />
+                                                        <Checkbox label="Share Capital column" checked={!!form.agreement_template.show_share_capital_column} onChange={v => setTemplateField('show_share_capital_column', v)} />
+                                                        <Checkbox label="Savings column" checked={!!form.agreement_template.show_savings_column} onChange={v => setTemplateField('show_savings_column', v)} />
+                                                    </div>
+                                                    <p className="text-[11px] text-gray-500">Set per-installment defaults (Fixed ₱ or % of Loan Amount). Hidden columns count as ₱0.00 in Total Payments.</p>
+                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                                        {form.agreement_template.show_savings_column && (
+                                                            <DeductionRuleInput
+                                                                label="Savings Deduction"
+                                                                mode={form.agreement_template.savings_mode ?? 'fixed'}
+                                                                value={form.agreement_template.savings_value ?? 0}
+                                                                onModeChange={m => setTemplateField('savings_mode', m)}
+                                                                onValueChange={v => setTemplateField('savings_value', v)}
+                                                            />
+                                                        )}
+                                                        {form.agreement_template.show_insurance_column && (
+                                                            <DeductionRuleInput
+                                                                label="Insurance Deduction"
+                                                                mode={form.agreement_template.insurance_mode ?? 'fixed'}
+                                                                value={form.agreement_template.insurance_value ?? 0}
+                                                                onModeChange={m => setTemplateField('insurance_mode', m)}
+                                                                onValueChange={v => setTemplateField('insurance_value', v)}
+                                                            />
+                                                        )}
+                                                        {form.agreement_template.show_share_capital_column && (
+                                                            <DeductionRuleInput
+                                                                label="Share Capital Deduction"
+                                                                mode={form.agreement_template.share_capital_mode ?? 'fixed'}
+                                                                value={form.agreement_template.share_capital_value ?? 0}
+                                                                onModeChange={m => setTemplateField('share_capital_mode', m)}
+                                                                onValueChange={v => setTemplateField('share_capital_value', v)}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <TextInput
+                                                            label="Total Column Header"
+                                                            value={form.agreement_template.total_column_label}
+                                                            onChange={v => setTemplateField('total_column_label', v)}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <TemplateTextarea
+                                                    label="Penalty / Guarantee Clause (Section 4)"
+                                                    value={form.agreement_template.penalty_clause}
+                                                    onChange={v => setTemplateField('penalty_clause', v)}
+                                                    rows={3}
+                                                />
+                                                <TemplateTextarea
+                                                    label="Borrower Signing Date Clause"
+                                                    value={form.agreement_template.signing_clause}
+                                                    onChange={v => setTemplateField('signing_clause', v)}
+                                                    rows={2}
+                                                />
+
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <TextInput
+                                                        label="Borrower Signature Label"
+                                                        value={form.agreement_template.borrower_signature_label}
+                                                        onChange={v => setTemplateField('borrower_signature_label', v)}
+                                                    />
+                                                    <TextInput
+                                                        label="Witness Signature Label"
+                                                        value={form.agreement_template.witness_signature_label}
+                                                        onChange={v => setTemplateField('witness_signature_label', v)}
+                                                    />
+                                                </div>
+
+                                                <div className="rounded-lg border border-gray-200 bg-white p-3 space-y-3">
+                                                    <Checkbox
+                                                        label="Include Co-Borrower Agreement Section"
+                                                        checked={!!form.agreement_template.include_co_borrower}
+                                                        onChange={v => setTemplateField('include_co_borrower', v)}
+                                                    />
+                                                    {form.agreement_template.include_co_borrower && (
+                                                        <div className="space-y-3 pt-1">
+                                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                                <TextInput
+                                                                    label="Co-Borrower Heading"
+                                                                    value={form.agreement_template.co_borrower_heading}
+                                                                    onChange={v => setTemplateField('co_borrower_heading', v)}
+                                                                />
+                                                                <TextInput
+                                                                    label="Co-Borrower Signature Label"
+                                                                    value={form.agreement_template.co_borrower_signature_label}
+                                                                    onChange={v => setTemplateField('co_borrower_signature_label', v)}
+                                                                />
+                                                            </div>
+                                                            <TemplateTextarea
+                                                                label="Co-Borrower Clause"
+                                                                value={form.agreement_template.co_borrower_clause}
+                                                                onChange={v => setTemplateField('co_borrower_clause', v)}
+                                                                rows={3}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <TextInput
+                                                        label="Approval Block Heading (e.g. APPROVED BY:)"
+                                                        value={form.agreement_template.approval_heading}
+                                                        onChange={v => setTemplateField('approval_heading', v)}
+                                                    />
+                                                    <TextInput
+                                                        label="General Manager Name / Placeholder"
+                                                        value={form.agreement_template.general_manager_name}
+                                                        onChange={v => setTemplateField('general_manager_name', v)}
+                                                    />
+                                                </div>
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <TextInput
+                                                        label="General Manager Title"
+                                                        value={form.agreement_template.general_manager_title}
+                                                        onChange={v => setTemplateField('general_manager_title', v)}
+                                                    />
+                                                </div>
+                                                <TemplateTextarea
+                                                    label="Formal Cooperative Approval Clause (optional)"
+                                                    value={form.agreement_template.approval_clause}
+                                                    onChange={v => setTemplateField('approval_clause', v)}
+                                                    rows={2}
+                                                />
+                                            </div>
+                                        )}
+                                    </fieldset>
                                 </form>
                             </div>
 
@@ -605,6 +889,46 @@ function Checkbox({ label, checked, onChange, helpText }: { label: string; check
                 {label}
             </label>
             {helpText && <HelpTip text={helpText} />}
+        </div>
+    );
+}
+
+function TemplateTextarea({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+    return (
+        <div>
+            <label className="mb-1.5 block text-xs font-medium text-gray-800">{label}</label>
+            <textarea
+                rows={rows}
+                value={value ?? ''}
+                onChange={e => onChange(e.target.value)}
+                className="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-xs text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
+            />
+        </div>
+    );
+}
+
+function DeductionRuleInput({ label, mode, value, onModeChange, onValueChange }: { label: string; mode: 'fixed' | 'percent'; value: number; onModeChange: (m: 'fixed' | 'percent') => void; onValueChange: (v: number) => void }) {
+    return (
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 space-y-2">
+            <p className="text-xs font-semibold text-gray-800">{label}</p>
+            <div className="flex gap-1.5">
+                <select
+                    value={mode}
+                    onChange={e => onModeChange(e.target.value as 'fixed' | 'percent')}
+                    className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 focus:border-indigo-500 focus:ring-indigo-500"
+                >
+                    <option value="fixed">Fixed (₱)</option>
+                    <option value="percent">% Loan</option>
+                </select>
+                <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={value ?? 0}
+                    onChange={e => onValueChange(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
+                />
+            </div>
         </div>
     );
 }

@@ -129,7 +129,7 @@ export default function NotificationsPage() {
             </div>
 
             {/* Filters */}
-            <div className="table-toolbar mb-4">
+            <div data-tour="notifications-filters" className="table-toolbar mb-4">
                 <input type="search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder="Search notifications..." aria-label="Search notifications" className="rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm" />
                 <DateRangeFilter from={from} to={to} onFromChange={value => { setFrom(value); setPage(1); }} onToChange={value => { setTo(value); setPage(1); }} />
                 <select value={`${sort}:${direction}`} onChange={e => { const [field, order] = e.target.value.split(':'); setSort(field); setDirection(order as 'asc' | 'desc'); setPage(1); }} aria-label="Sort notifications" className="rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm"><option value="created_at:desc">Newest first</option><option value="created_at:asc">Oldest first</option><option value="title:asc">Title A–Z</option><option value="title:desc">Title Z–A</option><option value="priority:desc">Priority high first</option></select>
@@ -168,7 +168,7 @@ export default function NotificationsPage() {
                     <p className="mt-4 text-sm text-gray-500">{t('No notifications found')}</p>
                 </div>
             ) : (
-                <div className="space-y-2">
+                <div data-tour="notifications-list" className="space-y-2">
                     {notifications.map(n => (
                         <button
                             key={n.id}

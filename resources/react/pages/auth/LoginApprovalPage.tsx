@@ -8,9 +8,16 @@ export default function LoginApprovalPage() {
     const [requestingOtp, setRequestingOtp] = useState(false);
     const [emailOtpBypassed, setEmailOtpBypassed] = useState(false);
     const statusRef = useRef('pending');
+    const otpInFlightRef = useRef(false);
+    const pollTimerRef = useRef<number | null>(null);
     const pollNowRef = useRef<(() => void) | null>(null);
 
     const verifyByEmail = async () => {
+        if (pollTimerRef.current !== null) {
+            window.clearTimeout(pollTimerRef.current);
+            pollTimerRef.current = null;
+        }
+        otpInFlightRef.current = true;
         statusRef.current = 'otp_pending';
         setStatus('otp_pending');
         setRequestingOtp(true);
@@ -20,6 +27,7 @@ export default function LoginApprovalPage() {
             const { data } = await api.post('/api/login-handoffs/otp');
             window.location.assign(data.redirect || (data.success ? '/dashboard' : '/security/verify-otp'));
         } catch (error: any) {
+            otpInFlightRef.current = false;
             statusRef.current = 'pending';
             setStatus('pending');
             setMessage(error?.response?.data?.message || 'We could not send a verification code. Please try again or approve the sign-in from your active device.');
@@ -31,11 +39,11 @@ export default function LoginApprovalPage() {
 
     useEffect(() => {
         let active = true;
-        let timer: number;
         const poll = async () => {
+            if (!active || otpInFlightRef.current) return;
             try {
                 const { data } = await api.get('/api/login-handoffs/status');
-                if (!active) return;
+                if (!active || otpInFlightRef.current) return;
                 statusRef.current = data.status;
                 setStatus(data.status);
                 setEmailOtpBypassed(!!data.email_otp_bypassed);
@@ -59,13 +67,22 @@ export default function LoginApprovalPage() {
                 if (data.status === 'rejected') setMessage('The sign-in was rejected. Your current device remains signed in. If this was not you, reset your password now.');
                 else if (data.status === 'expired') setMessage('This sign-in request expired. Start again when you are ready.');
             } catch {
-                if (active) setMessage('Unable to check the approval right now. Please keep this page open and try again.');
+                if (active && !otpInFlightRef.current) setMessage('Unable to check the approval right now. Please keep this page open and try again.');
             }
-            if (active && (statusRef.current === 'pending' || statusRef.current === 'approved')) timer = window.setTimeout(poll, 2500);
+            if (active && !otpInFlightRef.current && (statusRef.current === 'pending' || statusRef.current === 'approved')) {
+                pollTimerRef.current = window.setTimeout(poll, 2500);
+            }
         };
         pollNowRef.current = () => { void poll(); };
         void poll();
-        return () => { active = false; pollNowRef.current = null; window.clearTimeout(timer); };
+        return () => {
+            active = false;
+            pollNowRef.current = null;
+            if (pollTimerRef.current !== null) {
+                window.clearTimeout(pollTimerRef.current);
+                pollTimerRef.current = null;
+            }
+        };
     }, []);
 
     return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">

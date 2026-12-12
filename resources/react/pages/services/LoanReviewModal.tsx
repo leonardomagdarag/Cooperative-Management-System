@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import Modal from '../../components/ui/Modal';
 import ReasonSelector from '../../components/ui/ReasonSelector';
+import LoanAgreementModal from '../../components/loans/LoanAgreementModal';
 import { LOAN_REJECTION_REASONS } from '../../lib/reasonOptions';
 
 const peso = (n: number | string) => `₱${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
@@ -34,14 +36,17 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
     const queryClient = useQueryClient();
     const { addToast } = useToast();
     const { user } = useAuth();
+    const tutorial = useOptionalTutorial();
     const perms = user?.permissions || [];
     const canFinalApprove = perms.includes('loans.approve');
 
     const [selectedLoanId, setSelectedLoanId] = useState<number | null>(null);
+    const [approvedAgreementLoan, setApprovedAgreementLoan] = useState<{ id: number; loanNumber?: string } | null>(null);
     const [loanReviewAction, setLoanReviewAction] = useState<'interview_complete' | 'endorse' | 'reject' | null>(null);
     const [loanReviewNotes, setLoanReviewNotes] = useState('');
     const [rejectOtherIncomplete, setRejectOtherIncomplete] = useState(false);
     const [notesError, setNotesError] = useState('');
+    const [agreementDeductions, setAgreementDeductions] = useState({ savings: '0', insurance: '0', share_capital: '0' });
 
     const { data, isLoading } = useQuery({
         queryKey: ['reviewable-loans'],
@@ -61,16 +66,34 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
     const isCurrentReviewer = selectedLoan && user
         ? Number(selectedLoan.reviewed_by) === user.id && !(user.primary_role === 'chairman' && canFinalApprove)
         : false;
+    const agreementDefaults = detailData?.data?.agreement_defaults;
+
+    useEffect(() => {
+        if (!agreementDefaults) return;
+        setAgreementDeductions({
+            savings: String(agreementDefaults.savings ?? 0),
+            insurance: String(agreementDefaults.insurance ?? 0),
+            share_capital: String(agreementDefaults.share_capital ?? 0),
+        });
+    }, [selectedLoanId, agreementDefaults]);
 
     const reviewMutation = useMutation({
-        mutationFn: ({ loanId, action, notes }: { loanId: number; action: string; notes?: string }) =>
-            api.post(`/api/loans/${loanId}/review`, { action, notes }),
-        onSuccess: (_, variables) => {
+        mutationFn: ({ loanId, action, notes, agreement_deductions }: { loanId: number; action: string; notes?: string; agreement_deductions?: Record<string, number> }) =>
+            api.post(`/api/loans/${loanId}/review`, { action, notes, agreement_deductions }),
+        onSuccess: (response, variables) => {
             queryClient.invalidateQueries({ queryKey: ['reviewable-loans'] });
             queryClient.invalidateQueries({ queryKey: ['loan-detail'] });
             queryClient.invalidateQueries({ queryKey: ['loans'] });
             queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-            addToast('Loan review action processed', 'success');
+            queryClient.invalidateQueries({ queryKey: ['loan-agreement', variables.loanId] });
+            const hasAgreement = Boolean(response?.data?.has_agreement);
+            const approvedNumber = response?.data?.data?.loan_number || selectedLoan?.loan_number;
+            addToast(hasAgreement ? 'Loan approved — agreement is ready to print.' : 'Loan review action processed', 'success');
+            if (hasAgreement) {
+                setApprovedAgreementLoan({ id: variables.loanId, loanNumber: approvedNumber });
+                backToList();
+                return;
+            }
             if (['approve', 'reject', 'return_for_review'].includes(variables.action)) {
                 backToList();
                 return;
@@ -98,6 +121,12 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
         setNotesError('');
     };
 
+    const buildDeductionPayload = () => ({
+        savings: agreementDefaults?.show_savings_column ? Math.max(0, Number(agreementDeductions.savings || 0)) : 0,
+        insurance: agreementDefaults?.show_insurance_column ? Math.max(0, Number(agreementDeductions.insurance || 0)) : 0,
+        share_capital: agreementDefaults?.show_share_capital_column ? Math.max(0, Number(agreementDeductions.share_capital || 0)) : 0,
+    });
+
     const confirmAction = (action: string) => {
         if (!selectedLoan) return;
         if (action === 'reject') {
@@ -110,7 +139,13 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                 return;
             }
         }
-        reviewMutation.mutate({ loanId: selectedLoan.id, action, notes: loanReviewNotes.trim() || undefined });
+        const willAutoApprove = action === 'endorse' && user?.primary_role === 'chairman' && canFinalApprove;
+        reviewMutation.mutate({
+            loanId: selectedLoan.id,
+            action,
+            notes: loanReviewNotes.trim() || undefined,
+            agreement_deductions: willAutoApprove ? buildDeductionPayload() : undefined,
+        });
     };
 
     const startReview = () => {
@@ -129,7 +164,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
         ...(selectedLoan?.borrower?.previous_loans ?? []).map((loan: any) => ({ ...loan, review_status: 'paid_off' })),
     ];
 
-    return (
+    return (<>
         <Modal
             open={true}
             onClose={onRequestClose}
@@ -152,9 +187,25 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                             </p>
                         </div>
                     </div>
-                    <button onClick={onRequestClose} className="text-slate-600 hover:text-slate-900">
-                        <i className="fas fa-times text-xl"></i>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {tutorial && (
+                            <button
+                                type="button"
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    tutorial.openDrawer('current', 'modal-loan-review');
+                                }}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                                aria-label="Quick Guide & Tutorials"
+                                title="Quick Guide & Tutorials"
+                            >
+                                <i className="fas fa-question-circle text-base" aria-hidden="true" />
+                            </button>
+                        )}
+                        <button type="button" onClick={onRequestClose} className="text-slate-600 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
+                            <i className="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
                 </div>
             }
         >
@@ -165,7 +216,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                     </div>
                 ) : !selectedLoanId ? (
                     loans.length > 0 ? (
-                        <div className="space-y-3">
+                        <div data-tour="lr-queue" className="space-y-3">
                             {loans.map((loan: any) => (
                                 <div key={loan.id} className="bg-white border rounded-xl p-5 hover:border-brand-300 transition-all shadow-sm">
                                     <div className="flex items-start justify-between">
@@ -189,7 +240,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                                 </p>
                                             </div>
                                         </div>
-                                        <button onClick={() => setSelectedLoanId(loan.id)}
+                                        <button data-tour="lr-review-btn" onClick={() => setSelectedLoanId(loan.id)}
                                             className="px-4 py-2 bg-white text-slate-700 border border-slate-300 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors flex-shrink-0 shadow-sm">
                                             <i className="fas fa-eye mr-1.5"></i>Review
                                         </button>
@@ -220,7 +271,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                     </div>
                 ) : (
                     <div className="space-y-6">
-                        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+                        <div data-tour="lr-detail-summary" className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                             <div className="flex items-start justify-between mb-5 pb-4 border-b border-slate-100">
                                 <div>
                                     <h4 className="text-lg font-bold text-slate-900">{selectedLoan.loan_number}</h4>
@@ -425,19 +476,28 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                                     accent="red"
                                                 />
                                             ) : (
-                                                <>
-                                                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                                                        Review Notes (optional)
-                                                    </label>
-                                                    <textarea
-                                                        rows={3}
-                                                        value={loanReviewNotes}
-                                                        onChange={e => { setLoanReviewNotes(e.target.value); if (notesError) setNotesError(''); }}
-                                                        placeholder="Add any notes for the record..."
-                                                        className={`w-full px-3 py-2 border rounded-md text-sm focus:ring-brand-500 focus:border-brand-500 ${notesError ? 'border-red-400' : 'border-slate-300'}`}
-                                                    />
-                                                    {notesError && <span className="text-red-500 text-xs mt-1 block">{notesError}</span>}
-                                                </>
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                                            Review Notes (optional)
+                                                        </label>
+                                                        <textarea
+                                                            rows={3}
+                                                            value={loanReviewNotes}
+                                                            onChange={e => { setLoanReviewNotes(e.target.value); if (notesError) setNotesError(''); }}
+                                                            placeholder="Add any notes for the record..."
+                                                            className={`w-full px-3 py-2 border rounded-md text-sm focus:ring-brand-500 focus:border-brand-500 ${notesError ? 'border-red-400' : 'border-slate-300'}`}
+                                                        />
+                                                        {notesError && <span className="text-red-500 text-xs mt-1 block">{notesError}</span>}
+                                                    </div>
+                                                    {loanReviewAction === 'endorse' && user?.primary_role === 'chairman' && canFinalApprove && agreementDefaults && (
+                                                        <AgreementDeductionInputs
+                                                            defaults={agreementDefaults}
+                                                            values={agreementDeductions}
+                                                            onChange={setAgreementDeductions}
+                                                        />
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
 
@@ -486,6 +546,13 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                             This application has been endorsed by an officer and is ready for your final approval.
                                         </p>
                                         <div className="space-y-4">
+                                            {agreementDefaults && (
+                                                <AgreementDeductionInputs
+                                                    defaults={agreementDefaults}
+                                                    values={agreementDeductions}
+                                                    onChange={setAgreementDeductions}
+                                                />
+                                            )}
                                             <div>
                                                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes (optional)</label>
                                                 <textarea
@@ -507,7 +574,7 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                                                     className="px-5 py-2.5 bg-slate-600 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors disabled:opacity-50 shadow-sm">
                                                     <i className="fas fa-undo mr-1.5"></i>Return for Review
                                                 </button>
-                                                <button onClick={() => { setLoanReviewAction(null); reviewMutation.mutate({ loanId: selectedLoan.id, action: 'approve', notes: loanReviewNotes.trim() || undefined }); }}
+                                                <button onClick={() => { setLoanReviewAction(null); reviewMutation.mutate({ loanId: selectedLoan.id, action: 'approve', notes: loanReviewNotes.trim() || undefined, agreement_deductions: buildDeductionPayload() }); }}
                                                     disabled={reviewMutation.isPending}
                                                     className="flex-1 px-5 py-2.5 bg-brand-600 text-white rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors disabled:opacity-50 shadow-sm">
                                                     <i className="fas fa-check-circle mr-1.5"></i>{reviewMutation.isPending ? 'Processing...' : 'Final Approve'}
@@ -544,7 +611,12 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
                 )}
             </div>
         </Modal>
-    );
+        <LoanAgreementModal
+            loanId={approvedAgreementLoan?.id ?? null}
+            loanNumber={approvedAgreementLoan?.loanNumber}
+            onClose={() => setApprovedAgreementLoan(null)}
+        />
+    </>);
 }
 
 function Summary({ label, value }: { label: string; value?: string | number | null }) {
@@ -552,4 +624,78 @@ function Summary({ label, value }: { label: string; value?: string | number | nu
         <p className="text-xs text-slate-700 capitalize">{label.replace(/_/g, ' ')}</p>
         <p className="font-medium text-slate-800">{value === null || value === undefined || value === '' ? 'Not on file' : value}</p>
     </div>;
+}
+
+function AgreementDeductionInputs({
+    defaults,
+    values,
+    onChange,
+}: {
+    defaults: any;
+    values: { savings: string; insurance: string; share_capital: string };
+    onChange: (next: { savings: string; insurance: string; share_capital: string }) => void;
+}) {
+    const principal = Number(defaults?.principal_installment ?? 0);
+    const interest = Number(defaults?.interest_installment ?? 0);
+    const savings = defaults?.show_savings_column ? Math.max(0, Number(values.savings || 0)) : 0;
+    const insurance = defaults?.show_insurance_column ? Math.max(0, Number(values.insurance || 0)) : 0;
+    const shareCapital = defaults?.show_share_capital_column ? Math.max(0, Number(values.share_capital || 0)) : 0;
+    const total = principal + interest + savings + insurance + shareCapital;
+
+    return (
+        <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                    Loan Agreement Per-Installment Figures
+                </p>
+                <span className="text-xs font-semibold text-emerald-700">
+                    Total Payment: {peso(total)}
+                </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {defaults?.show_savings_column && (
+                    <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">Savings (₱)</label>
+                        <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={values.savings}
+                            onChange={e => onChange({ ...values, savings: e.target.value })}
+                            className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:ring-emerald-500"
+                        />
+                    </div>
+                )}
+                {defaults?.show_insurance_column && (
+                    <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">Insurance (₱)</label>
+                        <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={values.insurance}
+                            onChange={e => onChange({ ...values, insurance: e.target.value })}
+                            className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:ring-emerald-500"
+                        />
+                    </div>
+                )}
+                {defaults?.show_share_capital_column && (
+                    <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">Share Capital (₱)</label>
+                        <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={values.share_capital}
+                            onChange={e => onChange({ ...values, share_capital: e.target.value })}
+                            className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:ring-emerald-500"
+                        />
+                    </div>
+                )}
+            </div>
+            <p className="text-[11px] text-slate-500">
+                Includes Principal ({peso(principal)}) + Interest ({peso(interest)}). Pre-filled from product defaults; adjust above before approving if needed.
+            </p>
+        </div>
+    );
 }

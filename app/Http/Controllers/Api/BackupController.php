@@ -227,6 +227,46 @@ class BackupController extends Controller
         ]);
     }
 
+    /**
+     * Run an isolated restore verification drill against the dedicated verification database.
+     */
+    public function verify(Request $request): JsonResponse
+    {
+        abort_unless(Auth::user()?->can('backups.manage'), 403);
+
+        $validated = $request->validate([
+            'create_backup' => 'sometimes|boolean',
+            'archive' => 'nullable|string|max:500',
+        ]);
+
+        $createBackup = (bool) ($validated['create_backup'] ?? true);
+        $archive = isset($validated['archive']) && $validated['archive'] !== ''
+            ? $validated['archive']
+            : null;
+
+        $result = $this->backupService->verifyRestore(
+            archive: $archive,
+            createBackup: $createBackup,
+            actor: Auth::user(),
+        );
+
+        $verification = $this->backupService->verificationStatus();
+
+        if (($result['status'] ?? 'failed') !== 'passed') {
+            return response()->json([
+                'message' => $result['message'] ?? 'Backup restore verification failed.',
+                'data' => $verification,
+                'result' => $result,
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => $result['message'] ?? 'Backup restore verification passed.',
+            'data' => $verification,
+            'result' => $result,
+        ]);
+    }
+
     public function restore(Request $request): JsonResponse
     {
         abort_unless(Auth::user()?->can('backups.restore'), 403);

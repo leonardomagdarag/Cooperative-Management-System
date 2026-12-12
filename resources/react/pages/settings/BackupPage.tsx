@@ -11,6 +11,7 @@ import {
     runBackup,
     cleanupBackup,
     testOffsiteStorage,
+    verifyBackupRestore,
     restoreBackup,
     backupDownloadUrl,
     type BackupIndexData,
@@ -296,6 +297,18 @@ export default function BackupPage() {
         onError: (err: any) => addToast(err?.response?.data?.message || 'Failed to connect to off-site storage.', 'error'),
     });
 
+    const verifyMutation = useMutation({
+        mutationFn: (options: { create_backup: boolean; archive?: string }) => verifyBackupRestore(options),
+        onSuccess: response => {
+            addToast(response?.data?.message || 'Backup restore verification passed.', 'success');
+            void queryClient.invalidateQueries({ queryKey: ['backups'] });
+        },
+        onError: (err: any) => {
+            addToast(err?.response?.data?.message || 'Backup restore verification failed.', 'error');
+            void queryClient.invalidateQueries({ queryKey: ['backups'] });
+        },
+    });
+
     const restoreMutation = useMutation({
         mutationFn: () => {
             if (!restoreTarget) throw new Error('No restore target.');
@@ -322,6 +335,7 @@ export default function BackupPage() {
 
     const settings = payload?.settings;
     const offsiteStatus = settings?.offsite ?? { configured: false, reachable: null, checked_at: null };
+    const verificationStatus = settings?.verification ?? { configured: false, database: null, last_result: null };
     const configuredDailyTime = settings?.daily_time || '03:00';
 
     const dailyItems = payload?.tiers?.daily?.items ?? [];
@@ -357,7 +371,7 @@ export default function BackupPage() {
             />
 
             {/* Storage summary */}
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="backup-summary" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <div className="flex items-center gap-3 px-5 py-4">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><i className="fas fa-server"></i></div>
@@ -387,7 +401,7 @@ export default function BackupPage() {
             </section>
 
             {/* Off-site connection banner */}
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <section data-tour="backup-offsite-conn" className="rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><i className="fas fa-cloud"></i></div>
@@ -433,8 +447,106 @@ export default function BackupPage() {
                 </div>
             </section>
 
+            {/* Isolated backup restore verification */}
+            <section data-tour="backup-restore-test" className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                            <i className="fas fa-vial-circle-check"></i>
+                        </div>
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-semibold text-gray-900">Backup Restore Testing</h3>
+                                {verificationStatus.database && (
+                                    <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-700">
+                                        Target DB: {verificationStatus.database}
+                                    </span>
+                                )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-gray-500">
+                                Creates or takes a daily backup, restores it into the isolated verification database without touching live data, and checks files and core tables.
+                            </p>
+                        </div>
+                    </div>
+                    {canManage && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => verifyMutation.mutate({ create_backup: false })}
+                                disabled={verifyMutation.isPending || !verificationStatus.configured}
+                                className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                title="Test the latest local daily archive on disk"
+                            >
+                                <i className={`fas ${verifyMutation.isPending && !verifyMutation.variables?.create_backup ? 'fa-spinner fa-spin' : 'fa-check-double'} mr-1`}></i>
+                                Test Latest Backup
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => verifyMutation.mutate({ create_backup: true })}
+                                disabled={verifyMutation.isPending || !verificationStatus.configured}
+                                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                title="Create a fresh daily backup (DB + files) and test restoring it into the isolated database"
+                            >
+                                <i className={`fas ${verifyMutation.isPending && verifyMutation.variables?.create_backup ? 'fa-spinner fa-spin' : 'fa-flask'} mr-1`}></i>
+                                {verifyMutation.isPending ? 'Testing Backup...' : 'Create Backup & Test Restore'}
+                            </button>
+                        </div>
+                    )}
+                </div>
+                <div className="px-5 pb-5">
+                    {!verificationStatus.configured ? (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                            <p className="font-semibold flex items-center gap-2"><i className="fas fa-exclamation-triangle"></i> Verification database is not configured</p>
+                            <p className="mt-1 text-xs">
+                                Set <code className="rounded bg-white/70 px-1">BACKUP_VERIFY_DB_DATABASE</code>, <code className="rounded bg-white/70 px-1">BACKUP_VERIFY_DB_USERNAME</code>, <code className="rounded bg-white/70 px-1">BACKUP_VERIFY_DB_PASSWORD</code>, and <code className="rounded bg-white/70 px-1">DB_DUMP_BINARY_PATH</code> in <code className="rounded bg-white/70 px-1">.env</code> using a separate MySQL database and restricted account.
+                            </p>
+                        </div>
+                    ) : verificationStatus.last_result?.status === 'passed' ? (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold flex items-center gap-2">
+                                    <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                                    Restore Test Passed
+                                </p>
+                                <span className="text-xs text-emerald-700">
+                                    Checked {formatDate(verificationStatus.last_result.checked_at)}
+                                    {verificationStatus.last_result.duration_ms != null ? ` (${(verificationStatus.last_result.duration_ms / 1000).toFixed(1)}s)` : ''}
+                                </span>
+                            </div>
+                            <p className="text-xs">{verificationStatus.last_result.message}</p>
+                            {verificationStatus.last_result.table_counts && (
+                                <p className="text-xs font-medium text-emerald-900">
+                                    Restored rows: Users ({verificationStatus.last_result.table_counts.users ?? 0}), Loans ({verificationStatus.last_result.table_counts.loans ?? 0}), Transactions ({verificationStatus.last_result.table_counts.transactions ?? 0})
+                                    {verificationStatus.last_result.checked_files != null ? ` · Public files verified: ${verificationStatus.last_result.checked_files}` : ''}
+                                </p>
+                            )}
+                        </div>
+                    ) : verificationStatus.last_result?.status === 'failed' ? (
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 space-y-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold flex items-center gap-2">
+                                    <span className="h-2 w-2 rounded-full bg-red-500"></span>
+                                    Restore Test Failed
+                                </p>
+                                <span className="text-xs text-red-700">
+                                    Checked {formatDate(verificationStatus.last_result.checked_at)}
+                                </span>
+                            </div>
+                            <p className="text-xs font-medium">Reason: {verificationStatus.last_result.message}</p>
+                            {verificationStatus.last_result.archive && (
+                                <p className="text-[11px] text-red-700">Archive: <code className="rounded bg-white/60 px-1">{verificationStatus.last_result.archive}</code></p>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                            No restore verification test has been recorded yet. Click <strong>Create Backup &amp; Test Restore</strong> to verify a full archive against <code className="rounded bg-white px-1">{verificationStatus.database}</code>.
+                        </div>
+                    )}
+                </div>
+            </section>
+
             {/* SECTION 1: Local Backups (Full width) */}
-            <section className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <section data-tour="backup-local" className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 bg-gradient-to-r from-emerald-50/40 via-white to-white px-5 py-4">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
@@ -538,7 +650,7 @@ export default function BackupPage() {
             </section>
 
             {/* SECTION 2: Off-Site Backups (Full width) */}
-            <section className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <section data-tour="backup-offsite" className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 bg-gradient-to-r from-sky-50/40 via-white to-white px-5 py-4">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
@@ -660,7 +772,7 @@ export default function BackupPage() {
             {/* 3 Separate Column Sections: Schedule, Restoration, Encryption */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* 1. Backup Schedules (GMT+8) */}
-                <section className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <section data-tour="backup-schedules" className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                     <div>
                         <div className="flex items-start gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
@@ -726,7 +838,7 @@ export default function BackupPage() {
                 </section>
 
                 {/* 2. Backup Restoration */}
-                <section className="flex flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
+                <section data-tour="backup-restore-panel" className="flex flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
                     <div>
                         <div className="flex items-start gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
@@ -826,7 +938,7 @@ export default function BackupPage() {
             </div>
 
             {/* Recent Activity */}
-            <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <section data-tour="backup-recent" className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 bg-gray-50/50">
                     <div>
                         <h3 className="font-semibold text-gray-900">Recent Activity</h3>

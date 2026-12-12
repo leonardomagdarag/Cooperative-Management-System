@@ -13,6 +13,7 @@ use App\Models\SystemSetting;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\LoanAgreementService;
 use App\Services\XenditService;
 use App\Support\BranchScope;
 use App\Support\PermissionCatalog;
@@ -1058,6 +1059,7 @@ class DashboardController extends Controller
                     'due_date_raw' => $l->due_date?->toISOString(),
                     'applied_at' => ($l->applied_at ?? $l->created_at)->format('M d, Y'),
                     'approved_at' => $l->approved_at?->format('M d, Y'),
+                    'has_agreement' => in_array($l->loan_status, LoanAgreementService::ELIGIBLE_STATUSES, true),
                     'approved_by' => $l->approvedBy?->personalData
                         ? trim(($l->approvedBy->personalData->first_name ?? '').' '.($l->approvedBy->personalData->last_name ?? ''))
                         : null,

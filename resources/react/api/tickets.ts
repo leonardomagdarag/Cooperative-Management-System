@@ -14,6 +14,12 @@ export interface TicketSummary {
     assigned_to: number | null;
     assignee_name: string | null;
     last_reply_at: string | null;
+    first_response_at: string | null;
+    auto_closed: boolean;
+    closed_reason: string | null;
+    reopened_count: number;
+    requester_rating: number | null;
+    requester_helpful: boolean | null;
     created_at: string;
     created_at_human: string;
     latest_message_snippet: string | null;
@@ -43,7 +49,72 @@ export interface TicketMessageItem {
 export interface TicketDetail extends TicketSummary {
     resolved_at: string | null;
     closed_at: string | null;
+    requester_feedback: string | null;
+    rated_at: string | null;
     messages: TicketMessageItem[];
+}
+
+export interface TicketAnalyticsSummary {
+    total_tickets: number;
+    open_tickets: number;
+    in_progress_tickets: number;
+    resolved_tickets: number;
+    closed_tickets: number;
+    unassigned_active_tickets: number;
+    awaiting_first_response_tickets: number;
+    auto_closed_tickets: number;
+    auto_closed_rate: number;
+    reopened_tickets: number;
+    reopen_rate: number;
+    avg_first_response_minutes: number | null;
+    avg_resolution_minutes: number | null;
+    rated_count: number;
+    avg_rating: number | null;
+    helpful_rate: number | null;
+}
+
+export interface OfficerTicketPerformance {
+    officer_id: number;
+    name: string;
+    email: string;
+    role: string;
+    assigned_total: number;
+    active_assigned: number;
+    resolved_count: number;
+    manual_closed_count: number;
+    auto_closed_count: number;
+    responded_count: number;
+    unanswered_assigned_count: number;
+    public_replies_sent: number;
+    reopened_count: number;
+    response_rate: number | null;
+    resolution_rate: number | null;
+    avg_first_response_minutes: number | null;
+    avg_resolution_minutes: number | null;
+    rated_count: number;
+    avg_rating: number | null;
+    helpful_rate: number | null;
+}
+
+export interface TicketPriorityBreakdown {
+    priority: 'urgent' | 'high' | 'medium' | 'low';
+    total: number;
+    active: number;
+    avg_first_response_minutes: number | null;
+    avg_resolution_minutes: number | null;
+}
+
+export interface TicketAnalyticsResponse {
+    data: {
+        summary: TicketAnalyticsSummary;
+        officers: OfficerTicketPerformance[];
+        by_priority: TicketPriorityBreakdown[];
+    };
+}
+
+export interface TicketAutoCloseSettings {
+    enabled: boolean;
+    hours: number;
 }
 
 export interface TicketCounts {
@@ -122,8 +193,44 @@ export async function getTickets(params: TicketQueryParams = {}): Promise<Ticket
     return res.data;
 }
 
-export async function getTicket(id: number): Promise<{ data: TicketDetail; meta: { can_reply: boolean; can_update_status: boolean; can_assign: boolean } }> {
+export async function getTicket(id: number): Promise<{
+    data: TicketDetail;
+    meta: {
+        can_reply: boolean;
+        can_update_status: boolean;
+        can_assign: boolean;
+        can_submit_feedback: boolean;
+    };
+}> {
     const res = await api.get(`/api/tickets/${id}`);
+    return res.data;
+}
+
+export async function getTicketAnalytics(params: {
+    from?: string;
+    to?: string;
+    priority?: string;
+    category?: string;
+} = {}): Promise<TicketAnalyticsResponse> {
+    const res = await api.get('/api/tickets/analytics', { params });
+    return res.data;
+}
+
+export async function getTicketAutoCloseSettings(): Promise<{ data: TicketAutoCloseSettings }> {
+    const res = await api.get('/api/tickets/auto-close-settings');
+    return res.data;
+}
+
+export async function updateTicketAutoCloseSettings(payload: TicketAutoCloseSettings): Promise<{ message: string; data: TicketAutoCloseSettings }> {
+    const res = await api.put('/api/tickets/auto-close-settings', payload);
+    return res.data;
+}
+
+export async function submitTicketFeedback(
+    id: number,
+    payload: { rating: number; helpful: boolean; feedback?: string },
+): Promise<{ message: string; data: TicketDetail }> {
+    const res = await api.post(`/api/tickets/${id}/feedback`, payload);
     return res.data;
 }
 

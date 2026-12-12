@@ -10,6 +10,7 @@ interface ReasonSelectorProps {
     onChange: (value: string) => void;
     onOtherIncompleteChange?: (incomplete: boolean) => void;
     error?: string;
+    placeholder?: string;
     otherLabel?: string;
     otherPlaceholder?: string;
     maxLength?: number;
@@ -19,81 +20,42 @@ interface ReasonSelectorProps {
     showCharCount?: boolean;
 }
 
-const SEPARATOR = '; ';
+const OTHER_VALUE = '__other__';
 
 const accentStyles: Record<ReasonAccent, {
-    checkedRow: string;
-    checkbox: string;
     focusRing: string;
 }> = {
     orange: {
-        checkedRow: 'border-orange-500 bg-orange-50/70 text-gray-900',
-        checkbox: 'text-orange-600 focus:ring-orange-500',
         focusRing: 'focus:border-orange-500 focus:ring-orange-500',
     },
     red: {
-        checkedRow: 'border-red-500 bg-red-50/70 text-gray-900',
-        checkbox: 'text-red-600 focus:ring-red-500',
         focusRing: 'focus:border-red-500 focus:ring-red-200',
     },
     purple: {
-        checkedRow: 'border-purple-500 bg-purple-50/70 text-gray-900',
-        checkbox: 'text-purple-600 focus:ring-purple-500',
         focusRing: 'focus:border-purple-500 focus:ring-purple-500',
     },
     emerald: {
-        checkedRow: 'border-emerald-500 bg-emerald-50/70 text-slate-900',
-        checkbox: 'text-emerald-600 focus:ring-emerald-500',
         focusRing: 'focus:border-emerald-500 focus:ring-emerald-200',
     },
     brand: {
-        checkedRow: 'border-brand-500 bg-brand-50/70 text-slate-900',
-        checkbox: 'text-brand-600 focus:ring-brand-500',
         focusRing: 'focus:border-brand-500 focus:ring-brand-500',
     },
 };
 
-function parseReason(value: string, options: readonly string[]) {
+function parseReason(value: string, options: readonly string[]): { selectedOption: string; otherText: string } {
     const trimmed = value.trim();
     if (!trimmed) {
-        return { selected: [] as string[], otherChecked: false, otherText: '' };
+        return { selectedOption: '', otherText: '' };
     }
-
-    const optionSet = new Set(options);
-    const selected: string[] = [];
-    const customParts: string[] = [];
-
-    for (const part of trimmed.split(SEPARATOR)) {
-        const clean = part.trim();
-        if (!clean) continue;
-        if (optionSet.has(clean) && !selected.includes(clean)) {
-            selected.push(clean);
-        } else {
-            customParts.push(clean);
-        }
+    if (options.includes(trimmed)) {
+        return { selectedOption: trimmed, otherText: '' };
     }
-
-    const otherText = customParts.join(SEPARATOR);
-    return {
-        selected,
-        otherChecked: otherText.length > 0,
-        otherText,
-    };
-}
-
-function formatReason(selected: string[], otherChecked: boolean, otherText: string, maxLength: number): string {
-    const parts = [...selected];
-    const cleanOther = otherText.trim();
-    if (otherChecked && cleanOther) {
-        parts.push(cleanOther);
-    }
-    const joined = parts.join(SEPARATOR);
-    return joined.length > maxLength ? joined.slice(0, maxLength) : joined;
+    return { selectedOption: OTHER_VALUE, otherText: trimmed };
 }
 
 /**
- * Checkbox group for typical reasons with a conditional "Other" textbox.
- * Serializes selected reasons and custom text into a single string for API compatibility.
+ * Combobox selector for typical reasons with a conditional "Other" textbox.
+ * Serializes the selected reason or custom text into a single string for API compatibility.
  */
 export default function ReasonSelector({
     label,
@@ -103,6 +65,7 @@ export default function ReasonSelector({
     onChange,
     onOtherIncompleteChange,
     error,
+    placeholder = 'Select a reason...',
     otherLabel = 'Other',
     otherPlaceholder = 'Please specify...',
     maxLength = 500,
@@ -111,115 +74,88 @@ export default function ReasonSelector({
     accent = 'emerald',
     showCharCount = false,
 }: ReasonSelectorProps) {
-    const labelId = useId();
+    const selectId = useId();
     const otherInputRef = useRef<HTMLTextAreaElement | null>(null);
     const lastEmittedRef = useRef<string>(value);
 
     const initial = parseReason(value, options);
-    const [selected, setSelected] = useState<string[]>(initial.selected);
-    const [otherChecked, setOtherChecked] = useState<boolean>(initial.otherChecked);
+    const [selectedOption, setSelectedOption] = useState<string>(initial.selectedOption);
     const [otherText, setOtherText] = useState<string>(initial.otherText);
 
+    const isOther = selectedOption === OTHER_VALUE;
     const styles = accentStyles[accent];
 
     // Sync when parent resets or replaces `value` externally (e.g., modal reset or row switch).
     useEffect(() => {
         if (value === lastEmittedRef.current) return;
         const parsed = parseReason(value, options);
-        setSelected(parsed.selected);
-        setOtherChecked(parsed.otherChecked);
+        setSelectedOption(parsed.selectedOption);
         setOtherText(parsed.otherText);
         lastEmittedRef.current = value;
     }, [value, options]);
 
     useEffect(() => {
-        onOtherIncompleteChange?.(otherChecked && !otherText.trim());
-    }, [otherChecked, otherText, onOtherIncompleteChange]);
+        onOtherIncompleteChange?.(isOther && !otherText.trim());
+    }, [isOther, otherText, onOtherIncompleteChange]);
 
-    const emit = (nextSelected: string[], nextOtherChecked: boolean, nextOtherText: string) => {
-        const formatted = formatReason(nextSelected, nextOtherChecked, nextOtherText, maxLength);
-        lastEmittedRef.current = formatted;
-        onChange(formatted);
+    const emit = (nextValue: string) => {
+        const capped = nextValue.length > maxLength ? nextValue.slice(0, maxLength) : nextValue;
+        lastEmittedRef.current = capped;
+        onChange(capped);
     };
 
-    const toggleOption = (option: string) => {
-        const nextSelected = selected.includes(option)
-            ? selected.filter(item => item !== option)
-            : [...selected, option];
-        setSelected(nextSelected);
-        emit(nextSelected, otherChecked, otherText);
-    };
+    const handleSelectChange = (nextSelection: string) => {
+        setSelectedOption(nextSelection);
 
-    const toggleOther = () => {
-        const nextChecked = !otherChecked;
-        const nextText = nextChecked ? otherText : '';
-        setOtherChecked(nextChecked);
-        setOtherText(nextText);
-        emit(selected, nextChecked, nextText);
-        if (nextChecked) {
+        if (nextSelection === OTHER_VALUE) {
+            emit(otherText.trim());
             requestAnimationFrame(() => otherInputRef.current?.focus());
+            return;
         }
-    };
 
-    const prefixLength = selected.length > 0 ? selected.join(SEPARATOR).length + SEPARATOR.length : 0;
-    const availableOtherLength = Math.max(0, maxLength - prefixLength);
+        setOtherText('');
+        emit(nextSelection);
+    };
 
     const handleOtherChange = (nextRaw: string) => {
-        const capped = nextRaw.slice(0, availableOtherLength);
+        const capped = nextRaw.slice(0, maxLength);
         setOtherText(capped);
-        emit(selected, true, capped);
+        emit(capped.trim());
     };
 
     return (
         <div>
-            <span id={labelId} className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor={selectId} className="block text-sm font-medium text-gray-700 mb-2">
                 {label} {required && <span className="text-red-500">*</span>}
-            </span>
+            </label>
 
-            <div role="group" aria-labelledby={labelId} className="space-y-2">
-                {options.map(option => {
-                    const checked = selected.includes(option);
-                    return (
-                        <label
-                            key={option}
-                            className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors ${
-                                checked ? styles.checkedRow : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50'
-                            }`}
-                        >
-                            <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleOption(option)}
-                                className={`mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 ${styles.checkbox}`}
-                            />
-                            <span className="leading-snug">{option}</span>
-                        </label>
-                    );
-                })}
+            <select
+                id={selectId}
+                value={selectedOption}
+                onChange={e => handleSelectChange(e.target.value)}
+                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 ${
+                    error
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                        : `border-gray-300 ${styles.focusRing}`
+                }`}
+            >
+                <option value="">{placeholder}</option>
+                {options.map(option => (
+                    <option key={option} value={option}>
+                        {option}
+                    </option>
+                ))}
+                <option value={OTHER_VALUE}>{otherLabel}</option>
+            </select>
 
-                <label
-                    className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors ${
-                        otherChecked ? styles.checkedRow : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50'
-                    }`}
-                >
-                    <input
-                        type="checkbox"
-                        checked={otherChecked}
-                        onChange={toggleOther}
-                        className={`mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 ${styles.checkbox}`}
-                    />
-                    <span className="leading-snug">{otherLabel}</span>
-                </label>
-            </div>
-
-            {otherChecked && (
+            {isOther && (
                 <div className="mt-2.5">
                     <textarea
                         ref={otherInputRef}
                         rows={rows}
                         value={otherText}
                         onChange={e => handleOtherChange(e.target.value)}
-                        maxLength={availableOtherLength}
+                        maxLength={maxLength}
                         placeholder={otherPlaceholder}
                         className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 ${
                             error
@@ -227,16 +163,16 @@ export default function ReasonSelector({
                                 : `border-gray-300 ${styles.focusRing}`
                         }`}
                     />
-                    {(showCharCount || (minLength !== undefined && selected.length === 0)) && (
+                    {(showCharCount || minLength !== undefined) && (
                         <div className="mt-1 flex items-center justify-between text-xs text-gray-500">
                             <span>
-                                {minLength !== undefined && selected.length === 0 && otherText.trim().length < minLength
+                                {minLength !== undefined && otherText.trim().length < minLength
                                     ? `Minimum ${minLength} characters required.`
                                     : ''}
                             </span>
                             {showCharCount && (
-                                <span className={value.length >= maxLength ? 'text-red-600' : 'text-gray-400'}>
-                                    {value.length}/{maxLength}
+                                <span className={otherText.length >= maxLength ? 'text-red-600' : 'text-gray-400'}>
+                                    {otherText.length}/{maxLength}
                                 </span>
                             )}
                         </div>

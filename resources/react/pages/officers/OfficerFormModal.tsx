@@ -5,6 +5,7 @@ import DatePicker from '../../components/DatePicker';
 import BranchSelect from '../../components/BranchSelect';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import { validate, officerSchema, officerEditSchema, officerStepSchemas, passwordStrength, onlyDigits, PERSON_TITLES, type FieldErrors } from '../../lib/validation';
 import OtpVerifyField from '../../components/OtpVerifyField';
@@ -32,6 +33,7 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
     const [step, setStep] = useState(0);
     const queryClient = useQueryClient();
     const { addToast } = useToast();
+    const tutorial = useOptionalTutorial();
     const { user } = useAuth();
     const canAssignBranch = !!user?.permissions?.includes('branches.view');
     const { markDirty, requestClose, renderDialog } = useDiscardGuard();
@@ -174,11 +176,27 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
                 <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">{isEdit ? 'Edit Officer' : 'Add Officer'}</h2>
-                        <button onClick={requestCloseGuard} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
+                        <div className="flex items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-officer-form');
+                                    }}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                                    aria-label="Quick Guide & Tutorials"
+                                    title="Quick Guide & Tutorials"
+                                >
+                                    <i className="fas fa-question-circle text-sm" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={requestCloseGuard} className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 hover:bg-white/20 hover:text-white transition-colors cursor-pointer" aria-label="Close dialog"><i className="fas fa-times"></i></button>
+                        </div>
                     </div>
                 </div>
 
-                <div className="p-6 flex-1 overflow-y-auto">
+                <div data-tour="ofm-body" className="p-6 flex-1 overflow-y-auto">
                     {submitError && (
                         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5" role="alert">
                             <i className="fas fa-exclamation-circle mt-0.5 shrink-0"></i>

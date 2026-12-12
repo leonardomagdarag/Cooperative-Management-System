@@ -63,6 +63,13 @@ Schedule::command('payments:reconcile-xendit')
     ->withoutOverlapping()
     ->description('Reconcile pending Xendit payments');
 
+// Auto-close assigned support tickets waiting on requester response beyond the
+// admin-configured inactivity threshold (default 24 hours).
+Schedule::command('tickets:auto-close')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->description('Auto-close inactive assigned support tickets');
+
 // Shared hosting (Namecheap) has no persistent queue worker, so drain the
 // queue on every scheduler tick instead. `--stop-when-empty` exits as soon as
 // the queue is drained. `--max-time` keeps the run inside the 60s window so it

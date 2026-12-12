@@ -346,6 +346,7 @@ export default function LoanPaymentWizard({ onComplete, onRequestClose, selected
         <ServiceModal
             gradient="from-blue-500 to-cyan-600"
             title="Make Loan Payment"
+            tutorialId="modal-loan-payment"
             onClose={onRequestClose}
             stepIndicator={
                 step < 99 && step < 5 && activeLoans.length > 0 ? (
@@ -376,7 +377,7 @@ export default function LoanPaymentWizard({ onComplete, onRequestClose, selected
                 <div className="p-6 space-y-4">
                     <h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">{t('Enter Payment Details')} <HelpTip text="Ang loan payment ay bayad na galing sa labas ng savings account mo. Hindi ito ibabawas sa savings balance mo." /></h4>
 
-                    <div>
+                    <div data-tour="lpw-loan-select">
                         <label className="block text-sm font-medium text-gray-700 mb-2">{t('Select Loan')} *</label>
                         <select
                             value={form.loan_id}
@@ -409,7 +410,7 @@ export default function LoanPaymentWizard({ onComplete, onRequestClose, selected
                         </div>
                     )}
 
-                    <div>
+                    <div data-tour="lpw-installments">
                         <div className="mb-2 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-1.5"><label className="text-sm font-medium text-gray-700">{t('Installments to pay *')}</label><HelpTip text="Piliin ang mga hulog na babayaran (overdue o advance). Babayaran ang mga hulog nang sunod-sunod." /></div>
                             {availableSchedules.length > 0 && <span className="text-xs text-gray-700">{t('Select one or more in order')}</span>}

@@ -162,13 +162,14 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
             open={true}
             onClose={onRequestClose}
             title="Approve Transactions"
+            tutorialId="modal-transaction-approval"
             size="2xl"
             bodyClassName="p-0 bg-slate-50"
             headerClassName="bg-white border-b border-slate-200 p-6"
         >
             <div className="flex flex-col md:flex-row h-[70vh]">
                 {/* Sidebar Filters */}
-                <div className="w-full md:w-64 bg-white border-r border-slate-200 p-6 shrink-0 overflow-y-auto">
+                <div data-tour="ta-filters" className="w-full md:w-64 bg-white border-r border-slate-200 p-6 shrink-0 overflow-y-auto">
                     <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-4">Filters</h3>
                     
                     <div className="space-y-6">
@@ -252,8 +253,8 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                 </div>
 
                 {/* Main Content */}
-                <div className="flex-1 overflow-y-auto p-6 relative bg-slate-50">
-                    <div className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                <div data-tour="ta-queue" className="flex-1 overflow-y-auto p-6 relative bg-slate-50">
+                    <div data-tour="ta-workflow-note" className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                         <strong>Approval workflow:</strong> Staff-recorded member counter cash posts immediately. Member requests and online or bank transfers stay pending for a manager or chairman. Managers can approve only their branch when branch bypass is off; when bypass is on, only the chairman can approve. Xendit must verify payment before approval.
                     </div>
                     {isFetching && (
@@ -383,7 +384,7 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                                 ) : null}
 
                                                 {!isSelfApprovalBlocked && (
-                                                    <div className="flex gap-3 mb-5">
+                                                    <div data-tour="ta-actions" className="flex gap-3 mb-5">
                                                         <button onClick={() => setAction('approve')} type="button"
                                                             className={`flex-1 py-2 rounded-lg font-medium transition-colors ${action === 'approve' ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
                                                             <i className="fas fa-check mr-2"></i>Approve

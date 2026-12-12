@@ -30,6 +30,7 @@ class LoanProduct extends Model
         'requires_interview',
         'requires_special_eligibility',
         'sort_order',
+        'agreement_template',
     ];
 
     protected $casts = [
@@ -45,6 +46,7 @@ class LoanProduct extends Model
         'requires_interview' => 'boolean',
         'requires_special_eligibility' => 'boolean',
         'sort_order' => 'integer',
+        'agreement_template' => 'array',
     ];
 
     public function scopeActive($query)

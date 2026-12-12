@@ -110,7 +110,7 @@ export default function ExpensesPage() {
                     <div className="mb-4">
                         <PageHeader title="Expenses" description="Track cooperative operating expenses · Changing or deleting an expense requires chairman countersign approval" icon="fas fa-receipt" />
                     </div>
-                    <div className="table-toolbar">
+                    <div data-tour="expenses-toolbar" className="table-toolbar">
                         <div className="relative mt-1 w-full sm:w-64">
                             <input type="text" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 block w-full p-2.5 transition-all" placeholder="Search expenses..." />
                         </div>
@@ -134,7 +134,7 @@ export default function ExpensesPage() {
             </div>
 
             <div className="p-4">
-                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div data-tour="expenses-summary" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
                     <p className="text-sm font-medium text-amber-700">Total recorded expenses</p>
                     <p className="text-2xl font-bold text-amber-900">₱{totalAmount.toLocaleString()}</p>
                 </div>
@@ -161,7 +161,7 @@ export default function ExpensesPage() {
                         <p className="mt-4 text-sm text-gray-500">No expenses found</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
+                    <div data-tour="expenses-table" className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
                         <table className="min-w-[700px] w-full divide-y divide-gray-200">
                             <thead className="bg-gray-100">
                                 <tr>

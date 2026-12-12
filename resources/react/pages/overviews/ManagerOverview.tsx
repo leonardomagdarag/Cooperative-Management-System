@@ -81,7 +81,7 @@ export default function ManagerOverview() {
                 )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
+            <div data-tour="officer-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
                     <div className="flex items-center justify-between mb-3">
                         <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
@@ -130,14 +130,14 @@ export default function ManagerOverview() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
+            <div data-tour="officer-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
                 <SummaryCard label="Officers & Admins" value={num(d.staff_total)} icon="fa-user-shield" color="text-teal-600" background="bg-teal-50" />
                 <SummaryCard label="Share Capital" value={peso(d.share_capital_total)} icon="fa-coins" color="text-cyan-600" background="bg-cyan-50" />
                 <SummaryCard label="Loan Outstanding" value={peso(d.loans_outstanding)} icon="fa-file-invoice-dollar" color="text-indigo-600" background="bg-indigo-50" />
                 <SummaryCard label="Due in 14 Days" value={num(d.loans_due_soon)} icon="fa-calendar-check" color="text-amber-600" background="bg-amber-50" />
             </div>
 
-            <div className="order-5 grid grid-cols-1 gap-6 xl:grid-cols-5">
+            <div data-tour="officer-charts" className="order-5 grid grid-cols-1 gap-6 xl:grid-cols-5">
             <div className="order-2 min-w-0 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 xl:col-span-3">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
                     <div>

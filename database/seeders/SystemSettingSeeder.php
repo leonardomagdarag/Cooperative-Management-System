@@ -150,6 +150,24 @@ class SystemSettingSeeder extends Seeder
             'is_editable' => true,
         ]);
 
+        SystemSetting::firstOrCreate(['key' => 'ticket_auto_close_enabled'], [
+            'value' => '1',
+            'type' => 'boolean',
+            'group' => 'tickets',
+            'label' => 'Auto-Close Inactive Tickets',
+            'description' => 'Automatically close assigned tickets after inactivity following an officer reply',
+            'is_editable' => true,
+        ]);
+
+        SystemSetting::firstOrCreate(['key' => 'ticket_auto_close_hours'], [
+            'value' => '24',
+            'type' => 'number',
+            'group' => 'tickets',
+            'label' => 'Auto-Close After (Hours)',
+            'description' => 'Hours with no requester reply after the last officer message before closing (default 24 hours = 1 day)',
+            'is_editable' => true,
+        ]);
+
         $textbeeApiKey = SystemSetting::firstOrNew(['key' => 'textbee_api_key']);
         if (blank($textbeeApiKey->value)) {
             $textbeeApiKey->fill([
