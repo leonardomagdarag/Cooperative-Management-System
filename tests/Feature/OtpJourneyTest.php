@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SendSecurityAlertJob;
 use App\Mail\EmailVerificationMail;
 use App\Mail\OtpCodeMail;
 use App\Mail\SecurityAlert;
@@ -362,4 +363,36 @@ test('officer phone verification returns 503 when SMS service is disabled', func
         ->postJson('/api/officers/verify-phone/send', ['phone_no' => '09171234567'])
         ->assertStatus(503)
         ->assertJsonPath('message', 'SMS service is currently unavailable. Please verify the email address instead.');
+});
+
+test('otp verify trims whitespace, prevents double submit in view, and queues login alert email', function () {
+    Mail::fake();
+    Queue::fake();
+    config(['auth.login_otp_bypass' => false]);
+
+    $this->seed(SpatieRolePermissionSeeder::class);
+
+    $user = User::factory()->create([
+        'email' => 'otp-trim-queue@example.com',
+        'password' => 'password',
+        'role' => 'member',
+    ]);
+    $user->assignRole('member');
+
+    $this->postJson('/api/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertOk()
+        ->assertJsonPath('requires_otp', true);
+
+    $this->get('/security/verify-otp')
+        ->assertOk()
+        ->assertSee('data-otp-verify-form', false);
+
+    $this->post('/security/verify-otp', ['otp' => ' '.otpJourneyCode()." \n"])
+        ->assertRedirect('/dashboard');
+
+    Queue::assertPushedOn('emails', SendSecurityAlertJob::class, fn (SendSecurityAlertJob $job) => $job->userId === $user->id
+        && $job->alertType === 'new_login'
+    );
 });

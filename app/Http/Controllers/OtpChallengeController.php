@@ -21,7 +21,7 @@ class OtpChallengeController extends Controller
 
     public function show(Request $request)
     {
-        if (! Auth::check() || ! $request->session()->get('security.pending_otp', false)) {
+        if (! $this->ensurePendingOtpSession($request, Auth::user())) {
             return redirect()->route('home_page');
         }
 
@@ -30,17 +30,24 @@ class OtpChallengeController extends Controller
 
     public function verify(Request $request)
     {
+        $request->merge([
+            'otp' => preg_replace('/\D+/', '', trim((string) $request->input('otp', ''))),
+        ]);
+
         $request->validate([
             'otp' => 'required|digits:6',
         ]);
 
         $user = Auth::user();
-        if (! $user) {
+        if (! $this->ensurePendingOtpSession($request, $user)) {
             return redirect()->route('login_page');
         }
 
         $purpose = (string) $request->session()->get('security.pending_otp_purpose', $this->securityOtpService->newDevicePurpose());
         $fingerprint = (string) $request->session()->get('security.pending_otp_fingerprint', '');
+        if ($fingerprint === '') {
+            $fingerprint = $this->securityOtpService->buildDeviceFingerprint($request);
+        }
         $handoffId = $request->session()->get('security.pending_login_handoff');
         $handoff = null;
         $context = ['fingerprint' => $fingerprint];
@@ -130,7 +137,7 @@ class OtpChallengeController extends Controller
     public function resend(Request $request)
     {
         $user = Auth::user();
-        if (! $user || ! $request->session()->get('security.pending_otp', false)) {
+        if (! $this->ensurePendingOtpSession($request, $user)) {
             return redirect()->route('login_page');
         }
 
@@ -166,7 +173,7 @@ class OtpChallengeController extends Controller
     public function resendViaSms(Request $request)
     {
         $user = Auth::user();
-        if (! $user || ! $request->session()->get('security.pending_otp', false)) {
+        if (! $this->ensurePendingOtpSession($request, $user)) {
             return redirect()->route('login_page');
         }
 
@@ -230,5 +237,52 @@ class OtpChallengeController extends Controller
             ->where('pending_session_id', $request->session()->getId())
             ->whereIn('status', ['approved', 'otp_pending'])
             ->update(['expires_at' => now()->addMinutes($otpExpiryMinutes)]);
+    }
+
+    private function ensurePendingOtpSession(Request $request, ?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($request->session()->get('security.pending_otp', false)) {
+            return true;
+        }
+
+        $handoff = LoginHandoff::query()
+            ->where('user_id', $user->id)
+            ->where('pending_session_id', $request->session()->getId())
+            ->where('status', 'otp_pending')
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->first();
+
+        if (! $handoff) {
+            return false;
+        }
+
+        $purpose = $this->securityOtpService->newDevicePurpose();
+        $challenge = OtpChallenge::query()
+            ->active()
+            ->where('user_id', $user->id)
+            ->where('purpose', $purpose)
+            ->latest('id')
+            ->first();
+
+        if (! $challenge) {
+            return false;
+        }
+
+        $fingerprint = (string) ($challenge->context['fingerprint'] ?? $this->securityOtpService->buildDeviceFingerprint($request));
+        $request->session()->put([
+            'security.pending_otp' => true,
+            'security.pending_otp_purpose' => $purpose,
+            'security.pending_otp_fingerprint' => $fingerprint,
+            'security.pending_login_handoff' => $handoff->id,
+            'security.login_handoff_otp_started' => true,
+            'security.intended_url' => $request->session()->get('security.intended_url', route('dashboard', absolute: false)),
+        ]);
+
+        return true;
     }
 }

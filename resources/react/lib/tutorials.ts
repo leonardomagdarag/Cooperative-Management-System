@@ -2394,6 +2394,184 @@ export const MODAL_TUTORIALS: FeatureTutorial[] = [
             },
         ],
     },
+    {
+        id: 'modal-member-profile',
+        route: '/dashboard/members',
+        group: 'People & Governance',
+        icon: 'fas fa-id-badge',
+        title: { en: 'Member Profile & Review', tl: 'Profile at Review ng Member' },
+        summary: {
+            en: 'Inspect member personal info, government IDs, account balances, beneficiaries, documents, and activity tabs.',
+            tl: 'Tingnan ang personal info, government IDs, balances, beneficiaries, dokumento, at activity ng member.',
+        },
+        steps: [
+            {
+                en: 'Use the tabs at the top to switch between Overview, Contact & IDs, Financial, Beneficiaries, Documents, and Activity.',
+                tl: 'Gamitin ang tabs sa itaas para tingnan ang Overview, Contact & IDs, Financial, Beneficiaries, Documents, at Activity.',
+            },
+            {
+                en: 'For pending applications, approve or decline directly from the footer controls, or edit/resend invitation as permitted.',
+                tl: 'Para sa pending application, puwede mong i-approve, i-decline, i-edit, o mag-resend ng invitation ayon sa access mo.',
+            },
+        ],
+        tourSteps: [
+            {
+                element: '[data-tour="mp-tabs"]',
+                title: { en: 'Switch Member Record Tabs', tl: 'Mga Tab ng Member Profile' },
+                description: {
+                    en: 'Browse Overview, Contact & IDs, Financial accounts, Beneficiaries, Documents, and Activity.',
+                    tl: 'Tingnan ang Overview, Contact & IDs, Financial accounts, Beneficiaries, Documents, at Activity.',
+                },
+                side: 'bottom',
+            },
+        ],
+    },
+    {
+        id: 'modal-officer-profile',
+        route: '/dashboard/officers',
+        group: 'People & Governance',
+        icon: 'fas fa-user-tie',
+        title: { en: 'Officer Profile', tl: 'Profile ng Officer' },
+        summary: {
+            en: 'Review an officer’s personal record, assigned role preset, branch, effective permissions, contact IDs, and documents.',
+            tl: 'Suriin ang profile ng officer, role preset, branch, permissions, contact IDs, at mga dokumento.',
+        },
+        steps: [
+            {
+                en: 'Check the Overview tab for system role, position, and active capability summary.',
+                tl: 'Tingnan sa Overview tab ang system role, posisyon, at buod ng access.',
+            },
+            {
+                en: 'Switch to Contact & IDs or Documents to verify records, or use footer actions to edit info or override permissions.',
+                tl: 'Lumipat sa Contact & IDs o Documents para mag-verify, o gamitin ang actions para mag-edit o mag-override ng permissions.',
+            },
+        ],
+        tourSteps: [
+            {
+                element: '[data-tour="op-tabs"]',
+                title: { en: 'Switch Officer Tabs', tl: 'Mga Tab ng Officer Profile' },
+                description: {
+                    en: 'Move between Overview, Contact & IDs, and Documents.',
+                    tl: 'Lumipat sa Overview, Contact & IDs, at Documents.',
+                },
+                side: 'bottom',
+            },
+        ],
+    },
+    {
+        id: 'modal-member-export',
+        route: '/dashboard/members',
+        group: 'People & Governance',
+        icon: 'fas fa-file-export',
+        title: { en: 'Export Member Directory', tl: 'Pag-export ng Member List' },
+        summary: {
+            en: 'Download scoped member records as PDF or Excel filtered by registration date range.',
+            tl: 'Mag-download ng listahan ng members bilang PDF o Excel ayon sa sakop na petsa.',
+        },
+        steps: [
+            {
+                en: 'Choose whether to generate a PDF report or Excel spreadsheet.',
+                tl: 'Piliin kung PDF report o Excel spreadsheet ang ida-download.',
+            },
+            {
+                en: 'Pick a Start Date and End Date, then click Download Export.',
+                tl: 'Pumili ng Start Date at End Date, pagkatapos ay i-click ang Download Export.',
+            },
+        ],
+        tourSteps: [
+            {
+                element: '[data-tour="me-format"]',
+                title: { en: 'Choose Export Format', tl: 'Piliin ang Format' },
+                description: {
+                    en: 'Pick PDF for formatted printing or Excel for spreadsheet analysis.',
+                    tl: 'Piliin ang PDF para sa printing o Excel para sa spreadsheet.',
+                },
+                side: 'bottom',
+            },
+            {
+                element: '[data-tour="me-dates"]',
+                title: { en: 'Select Date Range', tl: 'Sakop na Petsa' },
+                description: {
+                    en: 'Set Start and End dates before downloading the member export.',
+                    tl: 'Ilagay ang Start at End dates bago i-download ang file.',
+                },
+                side: 'top',
+            },
+        ],
+    },
+    {
+        id: 'modal-decline-application',
+        route: '/dashboard/members',
+        group: 'People & Governance',
+        icon: 'fas fa-user-times',
+        title: { en: 'Decline Membership Application', tl: 'Pag-decline ng Application' },
+        summary: {
+            en: 'Select or enter a clear reason when declining a pending membership application.',
+            tl: 'Pumili o maglagay ng malinaw na dahilan kapag nagde-decline ng pending membership application.',
+        },
+        steps: [
+            {
+                en: 'Choose a preset reason or choose Other and write a detailed explanation for the applicant.',
+                tl: 'Pumili ng preset na dahilan o piliin ang Other at maglagay ng malinaw na paliwanag.',
+            },
+            {
+                en: 'Confirm Decline Application — the applicant is notified and their pending record is archived.',
+                tl: 'I-confirm ang Decline Application — mapapadalhan ng abiso ang aplikante at maia-archive ang record.',
+            },
+        ],
+        tourSteps: [
+            {
+                element: '[data-tour="da-reason"]',
+                title: { en: 'Select or Specify Reason', tl: 'Piliin o Isulat ang Dahilan' },
+                description: {
+                    en: 'Provide a clear reason why the membership application cannot be approved yet.',
+                    tl: 'Maglagay ng malinaw na dahilan kung bakit hindi pa maaprubahan ang application.',
+                },
+                side: 'bottom',
+            },
+        ],
+    },
+    {
+        id: 'modal-profile-completion',
+        route: '/complete-profile',
+        group: 'Account',
+        icon: 'fas fa-user-check',
+        title: { en: 'Complete Your Profile', tl: 'Kumpletuhin ang Profile' },
+        summary: {
+            en: 'Finish missing personal, address, contact, government ID, employment, and beneficiary fields required to unlock dashboard services.',
+            tl: 'Punan ang mga kulang na detalye sa personal info, address, contact, IDs, trabaho, at beneficiaries para mabuksan ang dashboard.',
+        },
+        steps: [
+            {
+                en: 'Only the sections still missing on your account appear below — fill out all required (*) fields.',
+                tl: 'Ang mga kulang na bahagi lang sa account mo ang ipapakita — punan lahat ng required (*) fields.',
+            },
+            {
+                en: 'Add at least one beneficiary when prompted, then click Save & Continue to enter your cooperative dashboard.',
+                tl: 'Magdagdag ng kahit isang beneficiary kung hinihingi, tapos i-click ang Save & Continue para makapasok sa dashboard.',
+            },
+        ],
+        tourSteps: [
+            {
+                element: '[data-tour="pc-form"]',
+                title: { en: 'Required Onboarding Sections', tl: 'Mga Kulang na Detalye' },
+                description: {
+                    en: 'Review each card shown here and fill out every field marked with a red asterisk (*).',
+                    tl: 'Suriin ang bawat card dito at punan ang lahat ng may pulang asterisk (*).',
+                },
+                side: 'top',
+            },
+            {
+                element: '[data-tour="pc-actions"]',
+                title: { en: 'Save & Unlock Dashboard', tl: 'I-save at Tumuloy' },
+                description: {
+                    en: 'Click Save & Continue once completed to finish setup and unlock member services.',
+                    tl: 'I-click ang Save & Continue kapag tapos na para makapasok sa iyong dashboard.',
+                },
+                side: 'top',
+            },
+        ],
+    },
 ];
 
 export function findTutorialById(id: string): FeatureTutorial | null {

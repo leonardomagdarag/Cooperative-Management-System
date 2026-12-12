@@ -157,4 +157,4 @@ Route::get('/backup/ping', function (Request $request) {
 // This must be AFTER all other routes.
 Route::get('/{path?}', function () {
     return view('react');
-})->where('path', '.*')->name('react.spa');
+})->where('path', '^(?!api(?:/|$)).*')->name('react.spa');

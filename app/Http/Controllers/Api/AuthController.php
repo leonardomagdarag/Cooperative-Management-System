@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -175,6 +176,7 @@ class AuthController extends Controller
                 'security.intended_url' => $redirect,
             ]);
             $this->securityOtpService->stashDebugCode($request->session(), $issued['otp_code']);
+            $request->session()->save();
 
             return response()->json([
                 'requires_otp' => true,
@@ -321,7 +323,8 @@ class AuthController extends Controller
             return $this->completeLoginHandoff($request);
         }
 
-        $otpRequest = DB::transaction(function () use ($request, $user) {
+        $purpose = $this->securityOtpService->newDevicePurpose();
+        $otpRequest = DB::transaction(function () use ($request, $user, $purpose) {
             $handoff = LoginHandoff::query()
                 ->whereKey($request->session()->get('security.pending_login_handoff'))
                 ->where('user_id', $user->id)
@@ -334,31 +337,41 @@ class AuthController extends Controller
             abort_unless($handoff, 409, 'This sign-in request has expired or was already handled. Please sign in again.');
 
             $fingerprint = $this->securityOtpService->buildDeviceFingerprint($request);
-            $purpose = $this->securityOtpService->newDevicePurpose();
             $issued = $this->securityOtpService->issueChallenge($user, $purpose, [
                 'fingerprint' => $fingerprint,
                 'login_handoff_id' => $handoff->id,
             ]);
-            $this->securityOtpService->sendOtpMail($user, $purpose, $issued['otp_code']);
 
             $otpExpiryMinutes = max(1, (int) SystemSetting::get('security_otp_expiry_minutes', 10));
             $handoff->update(['status' => 'otp_pending', 'expires_at' => now()->addMinutes($otpExpiryMinutes)]);
 
             return [
                 'handoff' => $handoff,
+                'challenge' => $issued['challenge'],
                 'fingerprint' => $fingerprint,
                 'otp_code' => $issued['otp_code'],
             ];
         });
         $handoff = $otpRequest['handoff'];
+
+        try {
+            $this->securityOtpService->sendOtpMail($user, $purpose, $otpRequest['otp_code']);
+        } catch (Throwable $e) {
+            $otpRequest['challenge']->forceFill(['consumed_at' => now()])->save();
+            $handoff->forceFill(['status' => 'pending'])->save();
+
+            throw $e;
+        }
+
         $request->session()->put([
             'security.pending_otp' => true,
-            'security.pending_otp_purpose' => $this->securityOtpService->newDevicePurpose(),
+            'security.pending_otp_purpose' => $purpose,
             'security.pending_otp_fingerprint' => $otpRequest['fingerprint'],
             'security.intended_url' => route('dashboard', absolute: false),
             'security.login_handoff_otp_started' => true,
         ]);
         $this->securityOtpService->stashDebugCode($request->session(), $otpRequest['otp_code']);
+        $request->session()->save();
 
         $this->auditLogService->log(
             'auth.login_otp_requested',
@@ -400,6 +413,7 @@ class AuthController extends Controller
             $request->session()->put(['security.pending_otp' => true, 'security.pending_otp_purpose' => $purpose, 'security.pending_otp_fingerprint' => $fingerprint]);
             $request->session()->put('security.login_handoff_otp_started', true);
             $this->securityOtpService->stashDebugCode($request->session(), $issued['otp_code']);
+            $request->session()->save();
 
             return response()->json(['requires_otp' => true, 'redirect' => route('otp.challenge.show')]);
         }

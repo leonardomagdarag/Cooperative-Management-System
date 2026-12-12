@@ -174,4 +174,18 @@ test('turnstile service verifies token with Cloudflare API', function () {
     // Verify empty token returns false immediately without HTTP request
     expect($turnstile->verify(null))->toBeFalse()
         ->and($turnstile->verify(''))->toBeFalse();
+
+    config(['services.turnstile.ca_bundle' => 'true']);
+    expect($turnstile->verify('valid-token', '127.0.0.1'))->toBeTrue();
+
+    config(['services.turnstile.ca_bundle' => '']);
+    expect($turnstile->verify('valid-token', '127.0.0.1'))->toBeTrue();
+});
+
+test('unknown api routes return 404 instead of falling through to the spa shell', function () {
+    $this->get('/api/config')->assertNotFound();
+    $this->get('/api/v1/namespaces/default/secrets')->assertNotFound();
+    $this->getJson('/api/nonexistent-endpoint')->assertNotFound();
+    $this->get('/')->assertOk();
+    $this->get('/login')->assertOk();
 });

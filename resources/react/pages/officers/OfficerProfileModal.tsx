@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import FallbackImage from '../../components/FallbackImage';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 
 const TABS = [
     { key: 'overview', label: 'Overview' },
@@ -34,6 +35,7 @@ const ROLE_CHIPS: Record<string, string[]> = {
 
 export default function OfficerProfileModal({ officer, onClose, onEdit, onManagePermissions, onDelete, canEdit, canDelete, canManagePermissions }: { officer: any; onClose: () => void; onEdit?: (fullOfficer: any) => void; onManagePermissions?: () => void; onDelete?: () => void; canEdit?: boolean; canDelete?: boolean; canManagePermissions?: boolean }) {
     const [activeTab, setActiveTab] = useState('overview');
+    const tutorial = useOptionalTutorial();
 
     const { data, isLoading } = useQuery({
         queryKey: ['member', officer.id],
@@ -66,12 +68,28 @@ export default function OfficerProfileModal({ officer, onClose, onEdit, onManage
                 <div className="relative flex max-h-[90vh] flex-col rounded-lg bg-white shadow overflow-hidden">
                     <div className="flex items-center justify-between border-b border-gray-200 bg-gradient-to-r from-cyan-600 to-emerald-600 p-5 shrink-0">
                         <h3 className="text-xl font-semibold text-white">Officer Profile</h3>
-                        <button onClick={onClose} className="inline-flex items-center rounded-lg p-1.5 text-white bg-transparent hover:bg-cyan-800 transition-colors">
-                            <i className="fas fa-times text-lg"></i>
-                        </button>
+                        <div className="flex items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-officer-profile');
+                                    }}
+                                    aria-label="Quick Guide & Tutorials"
+                                    title="Quick Guide & Tutorials"
+                                    className="inline-flex items-center rounded-lg p-1.5 text-white/85 bg-transparent hover:bg-cyan-800 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <i className="fas fa-question-circle text-lg" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} className="inline-flex items-center rounded-lg p-1.5 text-white bg-transparent hover:bg-cyan-800 transition-colors cursor-pointer">
+                                <i className="fas fa-times text-lg"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div className="border-b border-gray-200 bg-gray-50 shrink-0">
+                    <div data-tour="op-tabs" className="border-b border-gray-200 bg-gray-50 shrink-0">
                         <div className="flex space-x-1 px-4 sm:px-6 overflow-x-auto">
                             {TABS.map(tab => (
                                 <button

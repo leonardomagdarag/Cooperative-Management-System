@@ -6,6 +6,8 @@ import AddressSelector, { type AddressValues } from '../../components/AddressSel
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import HelpTip from '../../components/ui/HelpTip';
+import TutorialDrawer from '../../components/TutorialDrawer';
+import { TutorialProvider, useOptionalTutorial } from '../../contexts/TutorialContext';
 
 const CIVIL_STATUS_OPTIONS = ['single', 'married', 'widowed', 'separated'];
 const EMPLOYMENT_TYPE_OPTIONS = ['full-time', 'part-time', 'self-employed', 'freelancer', 'government', 'private', 'ofw', 'retired', 'unemployed', 'student', 'homemaker'];
@@ -17,9 +19,19 @@ interface BeneficiaryRow {
 }
 
 export default function ProfileCompletionPage() {
+    return (
+        <TutorialProvider>
+            <ProfileCompletionContent />
+            <TutorialDrawer />
+        </TutorialProvider>
+    );
+}
+
+function ProfileCompletionContent() {
     const { t } = useLanguage();
     const navigate = useNavigate();
     const { refreshUser } = useAuth();
+    const tutorial = useOptionalTutorial();
 
     const { data: completion, isLoading: loadingCompletion } = useQuery({
         queryKey: ['profile-completion'],
@@ -191,15 +203,29 @@ export default function ProfileCompletionPage() {
     return (
         <div className="min-h-screen bg-gray-50 py-10 px-4">
             <div className="mx-auto max-w-3xl">
-                <div className="text-center mb-8">
-                    <div className="mb-4 flex justify-center">
-                        <img src="/images/Logo.png" alt="Settlers Logo" className="h-16 w-16 rounded-full object-cover shadow-sm" />
+                <div className="mb-8">
+                    <div className="flex justify-end mb-2">
+                        {tutorial && (
+                            <button
+                                type="button"
+                                onClick={() => tutorial.openDrawer('current', 'modal-profile-completion')}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-xs hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+                            >
+                                <i className="fas fa-question-circle" aria-hidden="true" />
+                                {t('Quick Guide')}
+                            </button>
+                        )}
                     </div>
-                    <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{t('Complete Your Profile')}</h1>
-                    <p className="mt-2 text-sm text-gray-600">{t('Your membership is approved! Fill in the missing details below to finish setting up your account.')}</p>
+                    <div className="text-center">
+                        <div className="mb-4 flex justify-center">
+                            <img src="/images/Logo.png" alt="Settlers Logo" className="h-16 w-16 rounded-full object-cover shadow-sm" />
+                        </div>
+                        <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{t('Complete Your Profile')}</h1>
+                        <p className="mt-2 text-sm text-gray-600">{t('Your membership is approved! Fill in the missing details below to finish setting up your account.')}</p>
+                    </div>
                 </div>
 
-                <div className="space-y-5">
+                <div data-tour="pc-form" className="space-y-5">
                     {missing.has('personal') && (
                         <div className="rounded-2xl bg-white p-6 shadow-sm">
                             <h2 className="mb-1 text-lg font-bold text-gray-900 flex items-center gap-2"><i className="fas fa-user text-cyan-700"></i> {t('Personal Details')}</h2>
@@ -333,7 +359,7 @@ export default function ProfileCompletionPage() {
                         <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{t(errors.form)}</div>
                     )}
 
-                    <div className="flex justify-end gap-3 pb-10">
+                    <div data-tour="pc-actions" className="flex justify-end gap-3 pb-10">
                         <button onClick={() => navigate('/logout')} className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">{t('Log out')}</button>
                         <button
                             onClick={submit}

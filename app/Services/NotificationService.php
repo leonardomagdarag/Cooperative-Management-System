@@ -649,7 +649,7 @@ class NotificationService
 
         if ($sendEmail) {
             try {
-                SendSecurityAlertJob::dispatchSync($user->id, 'new_login', [
+                SendSecurityAlertJob::dispatch($user->id, 'new_login', [
                     'ip_address' => $ipAddress,
                     'otp_status' => $otpStatus,
                     'is_new_device' => $isNewDevice,

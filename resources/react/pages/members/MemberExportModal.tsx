@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
+import { useOptionalTutorial } from '../../contexts/TutorialContext';
 import DatePicker from '../../components/DatePicker';
 
 export default function MemberExportModal({ onClose }: { onClose: () => void }) {
     const { addToast } = useToast();
+    const tutorial = useOptionalTutorial();
     const [exportType, setExportType] = useState<'pdf' | 'excel'>('pdf');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -52,12 +54,28 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
                 <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Export Members</h2>
-                        <button onClick={onClose} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
+                        <div className="flex items-center gap-1">
+                            {tutorial && (
+                                <button
+                                    type="button"
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        tutorial.openDrawer('current', 'modal-member-export');
+                                    }}
+                                    aria-label="Quick Guide & Tutorials"
+                                    title="Quick Guide & Tutorials"
+                                    className="rounded-full p-1 text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <i className="fas fa-question-circle" aria-hidden="true" />
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"><i className="fas fa-times"></i></button>
+                        </div>
                     </div>
                     <p className="mt-1 text-sm text-white/80">Download member records within a date range</p>
                 </div>
                 <div className="p-6 space-y-4">
-                    <div>
+                    <div data-tour="me-format">
                         <label className="block text-sm font-medium text-gray-700 mb-1.5">Export format</label>
                         <div className="grid grid-cols-2 gap-2">
                             <button
@@ -76,7 +94,7 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
                             </button>
                         </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div data-tour="me-dates" className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">Start date</label>
                             <DatePicker value={startDate} onChange={setStartDate} maxDate={endDate || todayISO} clearable={false} placeholder="Pick start" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
