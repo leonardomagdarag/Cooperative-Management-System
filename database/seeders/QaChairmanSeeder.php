@@ -9,8 +9,10 @@ use App\Models\Employment;
 use App\Models\MemberId;
 use App\Models\PersonalData;
 use App\Models\User;
+use Database\Seeders\Support\SeedAccountEmails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class QaChairmanSeeder extends Seeder
 {
@@ -19,8 +21,9 @@ class QaChairmanSeeder extends Seeder
         $mainBranch = Branch::query()->where('is_head_office', true)->first()
             ?? Branch::query()->first();
 
-        $email = User::normalizeEmail('cooperative-fixture+chairman@gmail.com');
-        $user = User::query()->where('email', $email)->first();
+        $email = SeedAccountEmails::officer('chairman');
+        $user = User::query()->where('email', $email)->first()
+            ?? User::query()->where('user_number', 'USR000099')->first();
 
         if (! $user) {
             $address = Address::create([
@@ -75,7 +78,7 @@ class QaChairmanSeeder extends Seeder
             $user = new User;
             $user->user_number = 'USR000099';
             $user->email = $email;
-            $user->password = Hash::make('password');
+            $user->password = Hash::make(app()->environment('local', 'testing') ? 'FixtureOnly#Chairman' : Str::random(64));
             $user->role = 'chairman';
             $user->is_officer = true;
             $user->account_status = 'active';
@@ -86,12 +89,17 @@ class QaChairmanSeeder extends Seeder
             $user->save();
         } else {
             $user->forceFill([
+                'email' => $email,
                 'role' => 'chairman',
                 'is_officer' => true,
                 'account_status' => 'active',
                 'email_verified_at' => now(),
                 'profile_completed_at' => now(),
             ])->save();
+
+            if ($user->personalData?->contact && $user->personalData->contact->email !== $email) {
+                $user->personalData->contact->update(['email' => $email]);
+            }
         }
 
         $user->syncRoles(['chairman']);

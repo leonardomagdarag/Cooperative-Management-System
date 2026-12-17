@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Branch;
 use App\Models\MemberApplication;
 use App\Models\User;
+use Database\Seeders\Support\SeedAccountEmails;
 use Illuminate\Database\Seeder;
 
 /**
@@ -25,7 +26,7 @@ class MemberApplicationSeeder extends Seeder
     {
         $mainBranch = Branch::query()->where('code', 'BR000001')->first();
         $satellite = Branch::query()->where('code', 'BR000002')->first();
-        $reviewer = User::query()->where('email', 'cooperative-fixture+manager@gmail.com')->first();
+        $reviewer = User::query()->where('email', SeedAccountEmails::officer('manager'))->first();
 
         $applications = [
             [

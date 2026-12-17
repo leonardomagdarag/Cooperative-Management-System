@@ -79,6 +79,7 @@ test('officer login is blocked when officer login availability is disabled', fun
 });
 
 test('officer login still works when only member login availability is disabled', function () {
+    config(['auth.login_otp_bypass' => true]);
     seedAuthAvailability(['service_login_member_enabled' => false]);
 
     $response = postJson('/api/login', [

@@ -10,10 +10,12 @@ use App\Models\MemberId;
 use App\Models\PersonalData;
 use App\Models\User;
 use Database\Seeders\Support\MemberRoster;
+use Database\Seeders\Support\SeedAccountEmails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * The cooperative's chairman officer.
@@ -31,14 +33,13 @@ use Illuminate\Support\Facades\Storage;
  */
 class ChairmanSeeder extends Seeder
 {
-    private const EMAIL = 'cooperative-fixture+chairman@gmail.com';
-
     private const USER_NUMBER = 'USR000006';
 
     public function run(): void
     {
-        $email = User::normalizeEmail(self::EMAIL);
-        $user = User::query()->where('email', $email)->first();
+        $email = SeedAccountEmails::officer('chairman');
+        $user = User::query()->where('email', $email)->first()
+            ?? User::query()->where('user_number', self::USER_NUMBER)->first();
 
         if (! $user) {
             $user = $this->createChairman($email);
@@ -49,11 +50,16 @@ class ChairmanSeeder extends Seeder
         // on every run. The second pass of SpatieRolePermissionSeeder re-derives
         // officer roles too, so this stays stable when the seed is re-run.
         $user->forceFill([
+            'email' => $email,
             'role' => 'chairman',
             'is_officer' => true,
             'account_status' => 'active',
             'profile_completed_at' => $user->profile_completed_at ?? now(),
         ])->save();
+
+        if ($user->personalData?->contact && $user->personalData->contact->email !== $email) {
+            $user->personalData->contact->update(['email' => $email]);
+        }
 
         $user->syncRoles(['chairman']);
 
@@ -135,7 +141,7 @@ class ChairmanSeeder extends Seeder
             $user->forceFill([
                 'user_number' => self::USER_NUMBER,
                 'email' => $email,
-                'password' => Hash::make('password'),
+                'password' => Hash::make(app()->environment('local', 'testing') ? 'FixtureOnly#Chairman' : Str::random(64)),
                 'role' => 'chairman',
                 'is_officer' => true,
                 'account_status' => 'active',

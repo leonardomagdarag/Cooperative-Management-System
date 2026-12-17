@@ -2,12 +2,7 @@
 .DS_Store
 /playwright-report/
 /test-results/
-.env
-.env.backup
-.env.production
-# Local env files carrying real credentials. Tracked templates: .env.example, .env.dev.example, .env.prod.example.
-.env.example.dev
-.env.example.prod
+.env*
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -33,20 +28,37 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 
-# Documentation, non-system planning, and QA material (kept on disk, never committed).
-/docs/*
-!/docs/system details/
-/docs/system details/*
-!/docs/system details/BACKUPS.md
-!/docs/system details/XENDIT_RECONCILIATION.md
-!/docs/system details/DATABASE_DICTIONARY.csv
-/*_REWORK.md
-/REWORK_IMPLEMENTATION_SUMMARY.md
+# Local documentation, reports, and QA artifacts.
+/docs/
+/.mimocode/
+*.md
+*.rst
+*.adoc
+*.pdf
+*.doc
+*.docx
+*.odt
+*.pptx
+*.xlsx
+*.ods
+*.csv
+*.drawio
+/scripts/
 /tests/e2e/screenshot.spec.ts
 
-# Fix records for shipped defects are part of the repository history.
-!/docs/Fixes/
-!/docs/Fixes/**
+# Local database dumps, archives, and credentials.
+*.sql
+*.sqlite
+*.sqlite3
+*.bak
+*.zip
+*.7z
+*.tar
+*.gz
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Local scratch and debug artifacts.
 /login-failure.png
