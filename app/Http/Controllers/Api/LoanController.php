@@ -129,6 +129,8 @@ class LoanController extends Controller
                 'payment_frequency' => $l->payment_frequency,
                 'loan_status' => $l->loan_status,
                 'applied_at' => $l->applied_at?->format('Y-m-d'),
+                'approved_at' => $l->approved_at?->format('Y-m-d'),
+                'approved_by' => $l->approved_by,
                 'created_at' => $l->created_at->format('M d, Y'),
                 'due_date' => $l->due_date,
                 'amount_due' => $l->getAttribute('overdue_metrics')['amount_due'] ?? null,
@@ -213,7 +215,7 @@ class LoanController extends Controller
             'penalty_frequency' => $loan->penalty_frequency,
             'interest_extension_penalty' => (bool) $loan->interest_extension_penalty,
             'progress' => $totalPayable > 0 ? round(($loan->schedulePaid() / $totalPayable) * 100, 1) : 0,
-            'estimated_interest' => $lastInstallment['total_interest'] ?? 0,
+            'estimated_interest' => $lastInstallment['total_interest'] ?? max(0, round($loan->totalPayable() - (float) ($loan->principal_amount ?? $loan->loan_amount), 2)),
             'estimated_total_repayment' => $lastInstallment['total_payment'] ?? $loan->totalPayable(),
             'payment_schedule' => $schedule,
             'borrower' => $loan->user?->personalData ? [

@@ -62,10 +62,16 @@ export default function LoanReviewModal({ onComplete, onRequestClose }: { onComp
     const reviewMutation = useMutation({
         mutationFn: ({ loanId, action, notes }: { loanId: number; action: string; notes?: string }) =>
             api.post(`/api/loans/${loanId}/review`, { action, notes }),
-        onSuccess: () => {
+        onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: ['reviewable-loans'] });
             queryClient.invalidateQueries({ queryKey: ['loan-detail'] });
+            queryClient.invalidateQueries({ queryKey: ['loans'] });
+            queryClient.invalidateQueries({ queryKey: ['dashboard'] });
             addToast('Loan review action processed', 'success');
+            if (['approve', 'reject', 'return_for_review'].includes(variables.action)) {
+                backToList();
+                return;
+            }
             setLoanReviewAction(null);
             setLoanReviewNotes('');
             setNotesError('');

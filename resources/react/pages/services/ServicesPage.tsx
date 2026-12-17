@@ -229,6 +229,10 @@ export default function ServicesPage() {
     const handleWizardComplete = () => {
         setActiveService(null);
         setWizardDirty(false);
+        queryClient.invalidateQueries({ queryKey: ['my-pending-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['loans'] });
+        queryClient.invalidateQueries({ queryKey: ['reviewable-loans'] });
         if (isOfficer) {
             queryClient.invalidateQueries({ queryKey: ['services-pending'] });
             queryClient.invalidateQueries({ queryKey: ['selected-member', selectedMember?.id] });
@@ -241,8 +245,8 @@ export default function ServicesPage() {
             case 'withdraw': return <WithdrawalWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} memberDetail={hasSelectedMember ? selectedMemberDetail : undefined} onDirtyChange={setWizardDirty} availability={availability?.withdrawal} />;
             case 'loan': return <LoanApplicationWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} onDirtyChange={setWizardDirty} />;
             case 'payment': return <LoanPaymentWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} onDirtyChange={setWizardDirty} availability={availability?.loan_payment} />;
-            case 'approve': return <TransactionApproval onComplete={() => setActiveService(null)} onRequestClose={closeWizard} />;
-            case 'loan-review': return <LoanReviewModal onComplete={() => setActiveService(null)} onRequestClose={closeWizard} />;
+            case 'approve': return <TransactionApproval onComplete={handleWizardComplete} onRequestClose={closeWizard} />;
+            case 'loan-review': return <LoanReviewModal onComplete={handleWizardComplete} onRequestClose={closeWizard} />;
             default: return null;
         }
     };

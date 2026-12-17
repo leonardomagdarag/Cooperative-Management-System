@@ -39,6 +39,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
     const { t } = useLanguage();
     const { user } = useAuth();
     const [step, setStep] = useState(1);
+    const [submittedLoan, setSubmittedLoan] = useState<any>(null);
     const [form, setForm] = useState({
         loan_product_code: '', amount: '', term_months: '', payment_frequency: 'monthly', purpose: '', interview_schedule: '',
     });
@@ -157,7 +158,12 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
             co_makers: coMakers.map(cm => cm.id),
             ...(selectedMember ? { user_id: selectedMember.id } : {}),
         }),
-        onSuccess: () => { addToast(t('Loan application submitted'), 'success'); onComplete(); },
+        onSuccess: (res: any) => {
+            setSubmittedLoan(res.data?.data ?? null);
+            onDirtyChange?.(false);
+            addToast(t('Loan application submitted'), 'success');
+            setStep(5);
+        },
         onError: (err: any) => addToast(t(err.response?.data?.message || 'Failed'), 'error'),
     });
 
@@ -190,17 +196,17 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
         <ServiceModal
             gradient="from-purple-500 to-pink-600"
             title="Apply for Loan"
-            subtitle={`Step ${step} of 4`}
+            subtitle={step === 5 ? t('Confirmation') : `Step ${step} of 4`}
             subtitleClassName="text-purple-100 text-sm mt-1"
             maxWidth="max-w-4xl"
-            onClose={onRequestClose}
-            stepIndicator={
+            onClose={step === 5 ? onComplete : onRequestClose}
+            stepIndicator={step <= 4 ? (
                 <div className="mt-4 flex gap-2">
                     {[1, 2, 3, 4].map(i => (
                         <div key={i} className={`flex-1 h-2 rounded-full ${step >= i ? 'bg-white' : 'bg-purple-300'}`} />
                     ))}
                 </div>
-            }
+            ) : undefined}
         >
             <div className="p-6">
                 {step === 1 && (
@@ -503,6 +509,39 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                                 {submitMutation.isPending ? 'Submitting...' : 'Submit Application'}
                             </button>
                         </div>
+                    </div>
+                )}
+
+                {step === 5 && (
+                    <div className="text-center space-y-6">
+                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                            <i className="fas fa-check text-3xl"></i>
+                        </div>
+                        <div>
+                            <h4 className="text-2xl font-bold text-gray-900">{t('Loan Application Submitted')}</h4>
+                            <p className="text-gray-600 mt-1">{t('Your loan application has been received and queued for review.')}</p>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-6 max-w-md mx-auto text-left space-y-3">
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Loan Reference:')}</span>
+                                <span className="font-semibold font-mono">{submittedLoan?.loan_number || '—'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Loan Type:')}</span>
+                                <span className="font-semibold">{selectedProduct?.name}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Amount:')}</span>
+                                <span className="font-semibold">{peso(submittedLoan?.loan_amount ?? form.amount)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Status:')}</span>
+                                <span className="font-semibold text-amber-700">{t('PENDING REVIEW')}</span>
+                            </div>
+                        </div>
+                        <button type="button" onClick={onComplete} className="px-6 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700">
+                            {t('Close')}
+                        </button>
                     </div>
                 )}
             </div>

@@ -17,6 +17,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import TransactionReceiptModal, { type TransactionReceiptData } from '../../components/TransactionReceiptModal';
 import DateRangeFilter, { presetDates } from '../../components/ui/DateRangeFilter';
+import { todayDateInput } from '../../lib/format';
 
 /** Mirrors the backend's editable list in LedgerController/CountersignService. */
 const EDITABLE_TYPES = ['deposit', 'withdrawal', 'loan_payment', 'loan_disbursement', 'fee'];
@@ -39,7 +40,7 @@ export default function LedgerPage() {
     const [viewingTransaction, setViewingTransaction] = useState<any | null>(null);
     const [reissueTarget, setReissueTarget] = useState<{ id: number; transactionNumber: string } | null>(null);
     const [reissueNote, setReissueNote] = useState('');
-    const [form, setForm] = useState({ transaction_type: 'deposit', amount: '', note: '', account_id: '', loan_id: '', branch_id: '' as number | '', transaction_date: new Date().toISOString().slice(0, 10) });
+    const [form, setForm] = useState({ transaction_type: 'deposit', amount: '', note: '', account_id: '', loan_id: '', branch_id: '' as number | '', transaction_date: todayDateInput() });
     const [formErrors, setFormErrors] = useState<FieldErrors>({});
     const [confirmState, setConfirmState] = useState<{
         isOpen: boolean;
@@ -174,7 +175,7 @@ export default function LedgerPage() {
         return c[t] || t.replace(/_/g, ' ');
     };
 
-    const openAdd = () => { reset(); setEditingId(null); setForm({ transaction_type: 'deposit', amount: '', note: '', account_id: '', loan_id: '', branch_id: '', transaction_date: new Date().toISOString().slice(0, 10) }); setShowAddModal(true); };
+    const openAdd = () => { reset(); setEditingId(null); setForm({ transaction_type: 'deposit', amount: '', note: '', account_id: '', loan_id: '', branch_id: '', transaction_date: todayDateInput() }); setShowAddModal(true); };
     /** Reasons a row cannot be edited; kept alongside the button tooltips in the table. */
     const editBlockReason = (t: any): string | null => {
         if (t.status !== 'pending') return 'Only pending transactions can be edited.';

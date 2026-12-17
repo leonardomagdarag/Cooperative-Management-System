@@ -13,6 +13,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Pagination from '../../components/ui/Pagination';
 import DateRangeFilter from '../../components/ui/DateRangeFilter';
 import PageHeader from '../../components/ui/PageHeader';
+import { todayDateInput } from '../../lib/format';
 
 export default function ExpensesPage() {
     const [search, setSearch] = useState('');
@@ -25,7 +26,7 @@ export default function ExpensesPage() {
     const [page, setPage] = useState(1);
     const [showModal, setShowModal] = useState(false);
     const [editing, setEditing] = useState<any>(null);
-    const [form, setForm] = useState({ category: '', description: '', amount: '', expense_date: new Date().toISOString().slice(0, 10), branch_id: '' });
+    const [form, setForm] = useState({ category: '', description: '', amount: '', expense_date: todayDateInput(), branch_id: '' });
     const [errors, setErrors] = useState<FieldErrors>({});
     const [confirmState, setConfirmState] = useState<{
         isOpen: boolean;
@@ -85,7 +86,7 @@ export default function ExpensesPage() {
 
     const set = (key: string, value: string) => { markDirty(); setForm(f => ({ ...f, [key]: value })); setErrors(prev => { if (!prev[key]) return prev; const n = { ...prev }; delete n[key]; return n; }); };
 
-    const openAdd = () => { reset(); setErrors({}); setEditing(null); setForm({ category: '', description: '', amount: '', expense_date: new Date().toISOString().slice(0, 10), branch_id: '' }); setShowModal(true); };
+    const openAdd = () => { reset(); setErrors({}); setEditing(null); setForm({ category: '', description: '', amount: '', expense_date: todayDateInput(), branch_id: '' }); setShowModal(true); };
     const openEdit = (e: any) => { reset(); setErrors({}); setEditing(e); setForm({ category: e.category, description: e.description || '', amount: String(e.amount), expense_date: e.expense_date, branch_id: e.branch_id || '' }); setShowModal(true); };
 
     const handleSave = (e: React.FormEvent) => {

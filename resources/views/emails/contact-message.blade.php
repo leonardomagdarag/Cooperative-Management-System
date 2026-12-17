@@ -6,6 +6,6 @@
     <p><strong>From:</strong> {{ $name }}</p>
     <p><strong>Email:</strong> {{ $email }}</p>
     <p><strong>Message:</strong></p>
-    <p>{{ $message }}</p>
+    <p>{{ $body }}</p>
 </body>
 </html>

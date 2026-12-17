@@ -21,6 +21,9 @@ class ContactMessageMail extends Mailable
     {
         return new Content(
             html: 'emails.contact-message',
+            with: [
+                'body' => $this->message,
+            ],
         );
     }
 

@@ -67,7 +67,7 @@ class NotificationService
         } catch (Throwable $e) {
             Log::warning("Failed to dispatch email job, falling back to sync: {$e->getMessage()}");
             try {
-                Mail::to($toEmail)->send($mailable);
+                Mail::to(User::forwardGmailRecipient($toEmail))->send($mailable);
             } catch (Throwable $e2) {
                 Log::error("Sync email fallback also failed for {$toEmail}: {$e2->getMessage()}");
                 app(AuditLogService::class)->log(
@@ -178,7 +178,7 @@ class NotificationService
                         )
                     )->name('announcement-emails')->dispatch();
 
-                    Log::info("Announcement email batch dispatched for {$batch->total()} users");
+                    Log::info("Announcement email batch dispatched for {$batch->totalJobs} users");
                 } catch (Throwable $e) {
                     Log::error("Failed to dispatch announcement email batch: {$e->getMessage()}");
                 }

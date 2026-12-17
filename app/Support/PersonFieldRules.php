@@ -43,9 +43,10 @@ final class PersonFieldRules
     public const TITLES = [
         'Chairman',
         'Vice Chairman',
+        'Manager',
+        'Accountant',
         'Secretary',
         'Treasurer',
-        'Accountant',
         'Member',
     ];
 

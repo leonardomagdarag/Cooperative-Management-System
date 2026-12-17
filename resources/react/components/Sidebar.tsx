@@ -65,11 +65,15 @@ const CHAIRMAN_NAV_PATHS = new Set([
     '/dashboard/members',
     '/dashboard/officers',
     '/dashboard/branches',
+    '/dashboard/services',
+    '/dashboard/loans',
     '/dashboard/ledger',
     '/dashboard/expenses',
+    '/dashboard/notifications',
     '/dashboard/tickets',
     '/dashboard/reports',
     '/dashboard/logs',
+    '/dashboard/settings',
 ]);
 
 export default function Sidebar() {

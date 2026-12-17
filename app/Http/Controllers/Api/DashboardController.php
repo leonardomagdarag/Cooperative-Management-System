@@ -1082,7 +1082,7 @@ class DashboardController extends Controller
                         'file_size' => $document->file_size,
                         'url' => route('loans.documents.download', ['loan' => $l->id, 'document' => $document->id], false),
                     ])->values(),
-                    'estimated_interest' => $schedule ? $schedule[count($schedule) - 1]['total_interest'] ?? 0 : 0,
+                    'estimated_interest' => $schedule ? ($schedule[count($schedule) - 1]['total_interest'] ?? 0) : max(0, round($l->totalPayable() - (float) ($l->principal_amount ?? $l->loan_amount), 2)),
                     'estimated_total_repayment' => $schedule
                         ? ($schedule[count($schedule) - 1]['total_payment'] ?? 0)
                         : $l->totalPayable(),

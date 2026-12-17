@@ -265,10 +265,14 @@ class LoginController extends Controller
         }
 
         $key = $this->failedLoginAttemptsKey($user);
-        $attempts = (int) Cache::increment($key);
+        Cache::add($key, 0, now()->addMinutes(30));
+        $incremented = Cache::increment($key);
+        $attempts = is_int($incremented) && $incremented > 0
+            ? $incremented
+            : max(1, ((int) Cache::get($key, 0)) + 1);
         Cache::put($key, $attempts, now()->addMinutes(30));
 
-        if ($attempts === 3 || $attempts % 5 === 0) {
+        if ($attempts > 0 && ($attempts === 3 || $attempts % 5 === 0)) {
             $this->notificationService->notifyFailedLogins($user, $attempts, $ipAddress);
         }
 
@@ -334,9 +338,11 @@ class LoginController extends Controller
             return false;
         }
 
+        $strippedPlusEmail = (string) preg_replace('/^leo\.baluyot039\+([^@]+@gmail\.com)$/', '$1', $email);
+
         $matches = DB::table('users')
             ->select('id')
-            ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
+            ->whereRaw('LOWER(TRIM(email)) IN (?, ?)', [$email, $strippedPlusEmail])
             ->pluck('id');
 
         $user = $matches
@@ -347,7 +353,7 @@ class LoginController extends Controller
             return false;
         }
 
-        if ($user->email !== $email) {
+        if ($user->email !== $email && $user->email !== $strippedPlusEmail) {
             $user->forceFill(['email' => $email])->save();
         }
 

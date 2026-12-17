@@ -498,7 +498,8 @@ function ProfileSummary({ profileData }: { profileData: any }) {
         );
     }
 
-    const name = [pd.title, pd.first_name, pd.mid_name, pd.last_name, pd.suffix].filter(Boolean).join(' ') || '—';
+    const displayTitle = pd.title && !(user?.primary_role && user.primary_role !== 'member' && pd.title === 'Member') ? pd.title : '';
+    const name = [displayTitle, pd.first_name, pd.mid_name, pd.last_name, pd.suffix].filter(Boolean).join(' ') || '—';
     const address = [addr?.street, addr?.barangay, addr?.city_municipality, addr?.province, addr?.region, addr?.country].filter(Boolean).join(', ') || '—';
 
     const items: [string, string][] = [

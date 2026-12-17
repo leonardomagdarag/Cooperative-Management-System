@@ -27,7 +27,7 @@ export const PHILHEALTH_PATTERN = /^[0-9]{2}-?[0-9]{9}-?[0-9]$/;
 export const LOCAL_ID_PATTERN = /^[A-Za-z0-9-]+$/;
 export const URL_PATTERN = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
 
-export const PERSON_TITLES = ['Chairman', 'Vice Chairman', 'Secretary', 'Treasurer', 'Accountant', 'Member'];
+export const PERSON_TITLES = ['Chairman', 'Vice Chairman', 'Manager', 'Accountant', 'Secretary', 'Treasurer', 'Member'];
 export const EMPLOYMENT_TYPES = ['full-time', 'part-time', 'self-employed', 'freelancer', 'government', 'private', 'ofw', 'retired', 'unemployed', 'student', 'homemaker'];
 
 const NAME_MSG = 'may only contain letters, spaces, apostrophes and hyphens';

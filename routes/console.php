@@ -19,7 +19,7 @@ Schedule::command('notifications:cleanup')
     ->description('Cleanup old read notifications and expired notifications');
 
 // Schedule cleanup of old activity logs daily at midnight
-Schedule::command('activitylog:clean')
+Schedule::command('activitylog:clean --force')
     ->daily()
     ->description('Cleanup old activity log records based on retention policy');
 

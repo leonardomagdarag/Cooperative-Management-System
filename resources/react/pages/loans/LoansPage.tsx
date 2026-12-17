@@ -13,7 +13,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Pagination from '../../components/ui/Pagination';
 import AmortizationTable from '../../components/loans/AmortizationTable';
 import PaymentHistoryTable from '../../components/loans/PaymentHistoryTable';
-import { formatPeso } from '../../lib/format';
+import { formatPeso, todayDateInput } from '../../lib/format';
 import DateRangeFilter from '../../components/ui/DateRangeFilter';
 
 export default function LoansPage() {
@@ -35,7 +35,7 @@ export default function LoansPage() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingLoan, setEditingLoan] = useState<any>(null);
     const [editForm, setEditForm] = useState({ loan_type: 'business', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', due_date: '' });
-    const [encodeForm, setEncodeForm] = useState({ user_id: '', loan_product: 'business', loan_type: 'business', loan_status: 'pending', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', applied_at: new Date().toISOString().split('T')[0], branch_id: '' as number | '' });
+    const [encodeForm, setEncodeForm] = useState({ user_id: '', loan_product: 'business', loan_type: 'business', loan_status: 'pending', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', applied_at: todayDateInput(), branch_id: '' as number | '' });
     const [memberSearch, setMemberSearch] = useState('');
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [encodeErrors, setEncodeErrors] = useState<FieldErrors>({});
@@ -286,7 +286,7 @@ export default function LoansPage() {
                                                 {canDisburse && l.loan_status === 'approved' && (
                                                     <button 
                                                         disabled={Boolean(l.approved_by && Number(l.approved_by) === Number(user?.id) && !user?.roles?.includes('admin'))}
-                                                        onClick={() => { setDisbursementLoan(l); setDisbursementDestination('cash'); }} 
+                                                        onClick={() => { disburseMutation.reset(); setDisbursementLoan(l); setDisbursementDestination('cash'); }} 
                                                         className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" 
                                                         title={l.approved_by && Number(l.approved_by) === Number(user?.id) && !user?.roles?.includes('admin') ? 'Separation of duties: Cannot disburse a loan you approved' : 'Disburse'}>
                                                         <i className="fas fa-money-bill-wave"></i>
@@ -628,6 +628,11 @@ export default function LoansPage() {
                                 <span><span className="block text-sm font-semibold text-gray-900">Credit to savings</span><span className="mt-1 block text-xs text-gray-600">Post the loan proceeds to the borrowerâ€™s savings ledger.</span></span>
                             </label>
                             <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Confirm the selected delivery method only after the disbursement has been completed.</p>
+                            {disburseMutation.isError && (
+                                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                                    {(disburseMutation.error as any)?.response?.data?.message || 'Failed to disburse loan'}
+                                </div>
+                            )}
                         </div>
                         <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
                             <button type="button" disabled={disburseMutation.isPending} onClick={() => setDisbursementLoan(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-white disabled:opacity-50">Cancel</button>
