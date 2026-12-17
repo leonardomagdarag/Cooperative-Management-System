@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\BackupRun;
+use App\Models\CollectionRun;
 use App\Models\Expense;
 use App\Models\Loan;
 use App\Models\PrivilegedActionRequest;
@@ -902,10 +903,23 @@ class DashboardController extends Controller
                 'created_at_diff' => $a->created_at->diffForHumans(),
             ]);
 
+        $assignedToMe = BranchScope::applyToLoans(
+            Loan::awaitingReview()->where('assigned_loan_officer_id', Auth::id()),
+            Auth::user(),
+            $branchId
+        )->count();
+
+        $openCollectionRuns = CollectionRun::query()
+            ->where('loan_officer_id', Auth::id())
+            ->whereIn('status', ['draft', 'submitted', 'in_progress'])
+            ->count();
+
         return response()->json([
             'greeting' => $this->greeting(),
             'loans_pending' => $pendingCount,
             'pending_loans' => $pendingCount,
+            'assigned_to_me' => $assignedToMe,
+            'open_collection_runs' => $openCollectionRuns,
             'loans_active' => $activeCount,
             'active_loans' => $activeCount,
             'loans_overdue' => $overdueCount,
@@ -936,7 +950,7 @@ class DashboardController extends Controller
         }
 
         $pendingLoans = null;
-        if ($user->can('loans.update') || $user->can('loans.approve')) {
+        if ($user->can('loans.review') || $user->can('loans.update') || $user->can('loans.approve')) {
             $pendingLoans = BranchScope::applyToLoans(Loan::awaitingReview(), $user, $branchId)->count();
         }
 
@@ -1073,7 +1087,9 @@ class DashboardController extends Controller
                         'file_size' => $document->file_size,
                         'url' => route('loans.documents.download', ['loan' => $l->id, 'document' => $document->id], false),
                     ])->values(),
-                    'estimated_interest' => $schedule ? $schedule[count($schedule) - 1]['total_interest'] ?? 0 : 0,
+                    'estimated_interest' => $schedule
+                        ? ($schedule[count($schedule) - 1]['total_interest'] ?? 0)
+                        : max(0, round($l->totalPayable() - (float) ($l->principal_amount ?? $l->loan_amount), 2)),
                     'estimated_total_repayment' => $schedule
                         ? ($schedule[count($schedule) - 1]['total_payment'] ?? 0)
                         : $l->totalPayable(),

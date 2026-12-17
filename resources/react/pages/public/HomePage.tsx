@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { formatMultilineText } from '../../lib/format';
 
 export default function HomePage() {
     return (
@@ -280,7 +281,7 @@ function ContactSection() {
                                     </div>
                                     <div>
                                         <h4 className="font-semibold text-gray-900 mb-1">{t('Office Hours')}</h4>
-                                        <p className="text-gray-600">{contact.office_hours || 'Mon-Fri 8:00 AM - 5:00 PM'}</p>
+                                        <p className="text-gray-600 whitespace-pre-line">{formatMultilineText(contact.office_hours || "Mon - Fri: 8:00 AM - 5:00 PM\nSat: 8:00 AM - 12:00 PM")}</p>
                                     </div>
                                 </div>
                             </div>

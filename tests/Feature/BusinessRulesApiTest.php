@@ -36,7 +36,7 @@ test('user seeder does not create duplicate fixed login accounts', function () {
         'cooperative-fixture+admin@gmail.com',
         'cooperative-fixture+manager@gmail.com',
         'cooperative-fixture+accountant@gmail.com',
-        'cooperative-fixture+accountant@gmail.com',
+        'cooperative-fixture+loan@gmail.com',
     ])->count())->toBe(5);
 });
 

@@ -7,6 +7,7 @@ use App\Models\PrivilegedActionRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CountersignService;
+use App\Support\LoanBackgroundCheckCatalog;
 use Database\Seeders\AccountSeeder;
 use Database\Seeders\SpatieRolePermissionSeeder;
 use Database\Seeders\SystemSettingSeeder;
@@ -70,7 +71,19 @@ test('F024-3: staff with loan update permission can start review and endorse a l
     expect($loan->review_status)->toBe('under_review')
         ->and($loan->reviewed_by)->toBe($this->accountant->id);
 
-    // 2. Endorse for approval
+    // 2. Complete mandatory CI checklist & endorse for approval
+    $checklist = array_map(fn (array $item) => [
+        'key' => $item['key'],
+        'status' => $item['required'] ? 'verified' : 'not_applicable',
+        'remarks' => $item['required'] ? 'Verified during review.' : '',
+    ], LoanBackgroundCheckCatalog::defaultChecklist(false));
+
+    $this->putJson("/api/loans/{$loan->id}/background-check", [
+        'checklist' => $checklist,
+        'recommendation' => 'recommended',
+        'summary_notes' => 'Applicant passed background check.',
+    ])->assertOk();
+
     $res2 = $this->postJson("/api/loans/{$loan->id}/review", ['action' => 'endorse']);
     $res2->assertOk();
     $loan->refresh();

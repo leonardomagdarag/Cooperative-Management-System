@@ -32,12 +32,14 @@ const ExpensesPage = lazy(() => import('./pages/expenses/ExpensesPage'));
 const OfficersPage = lazy(() => import('./pages/officers/OfficersPage'));
 const BranchesPage = lazy(() => import('./pages/branches/BranchesPage'));
 const LoansPage = lazy(() => import('./pages/loans/LoansPage'));
+const CollectionsPage = lazy(() => import('./pages/collections/CollectionsPage'));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
 const ServicesPage = lazy(() => import('./pages/services/ServicesPage'));
 const MemberOverview = lazy(() => import('./pages/overviews/MemberOverview'));
 const AdminOverview = lazy(() => import('./pages/overviews/AdminOverview'));
 const ManagerOverview = lazy(() => import('./pages/overviews/ManagerOverview'));
 const TreasurerOverview = lazy(() => import('./pages/overviews/TreasurerOverview'));
+const LoanOverview = lazy(() => import('./pages/overviews/LoanOverview'));
 const OfficerOverview = lazy(() => import('./pages/overviews/OfficerOverview'));
 const MemberLoansPage = lazy(() => import('./pages/member-loans/MemberLoansPage'));
 const MembersPage = lazy(() => import('./pages/members/MembersPage'));
@@ -139,8 +141,6 @@ function DashboardRouter() {
 
     if (!section) return <DefaultOverview role={user?.primary_role || 'member'} isOfficer={!!user?.is_officer} />;
 
-    if (section === 'collections') return <Navigate to="/dashboard/loans" replace />;
-
     const sectionMap: Record<string, React.ReactNode> = {
         'notifications': <NotificationsPage />,
         'history': <HistoryPage />,
@@ -165,6 +165,7 @@ function DashboardRouter() {
         'officers': { permission: 'officers.view' },
         'branches': { permission: 'branches.view' },
         'loans': { permission: 'loans.view' },
+        'collections': { multiPermission: ['collections.view-all', 'collections.view-own', 'collections.review', 'collections.approve'] },
         'reports': { permission: 'reports.view' },
         'services': { permission: 'services.view' },
         'members': { permission: 'members.view' },
@@ -199,6 +200,7 @@ function DashboardRouter() {
                  section === 'officers' ? <OfficersPage /> :
                  section === 'branches' ? <BranchesPage /> :
                  section === 'loans' ? <LoansPage /> :
+                 section === 'collections' ? <CollectionsPage /> :
                  section === 'reports' ? <ReportsPage /> :
                  section === 'services' ? <ServicesPage /> :
                  section === 'members' ? <MembersPage /> :
@@ -218,6 +220,7 @@ function DefaultOverview({ role, isOfficer }: { role: string; isOfficer?: boolea
         case 'chairman': return <ChairmanOverview />;
         case 'manager': return <ManagerOverview />;
         case 'accountant': case 'treasurer': return <TreasurerOverview />;
+        case 'loan': return <LoanOverview />;
         default:
             if (isOfficer) return <OfficerOverview />;
             return <MemberOverview />;

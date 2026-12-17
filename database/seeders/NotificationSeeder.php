@@ -160,7 +160,7 @@ class NotificationSeeder extends Seeder
                 strtolower($loan->loan_type_label),
                 number_format((float) $loan->loan_amount, 2),
                 $loan->loan_number,
-                $loan->review_notes ?: 'Please discuss the requirements with cooperative staff.'
+                $loan->review_notes ?: 'Please discuss the requirements with the loan officer.'
             ), 'normal', $loan, read: true, at: $loan->reviewed_at ?? $loan->applied_at);
 
             $created++;

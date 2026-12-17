@@ -32,6 +32,9 @@ class Loan extends Model
         // Officer review lifecycle
         'review_status',
         'reviewed_by',
+        'assigned_loan_officer_id',
+        'assigned_by',
+        'assigned_at',
         'encoded_by',
         'reviewed_at',
         'review_notes',
@@ -55,6 +58,7 @@ class Loan extends Model
         'approved_at' => 'datetime',
         'disbursed_at' => 'datetime',
         'reviewed_at' => 'datetime',
+        'assigned_at' => 'datetime',
         'due_date' => 'date',
         'interview_schedule' => 'datetime',
         'interest_extension_penalty' => 'boolean',
@@ -473,6 +477,26 @@ class Loan extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function assignedLoanOfficer()
+    {
+        return $this->belongsTo(User::class, 'assigned_loan_officer_id');
+    }
+
+    public function assignedBy()
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
+    }
+
+    public function backgroundCheck()
+    {
+        return $this->hasOne(LoanBackgroundCheck::class);
+    }
+
+    public function backgroundCheckDocuments(): HasMany
+    {
+        return $this->hasMany(LoanBackgroundCheckDocument::class)->latest('created_at');
+    }
+
     /**
      * Human-readable review status label.
      */
@@ -480,7 +504,7 @@ class Loan extends Model
     {
         return match ($this->review_status) {
             'under_review' => 'Under Review',
-            'endorsed_for_approval' => 'Endorsed for Approval',
+            'endorsed_for_approval' => 'For Approval',
             'review_rejected' => 'Rejected in Review',
             default => 'Awaiting Review',
         };
@@ -547,7 +571,7 @@ class Loan extends Model
             return 'Only pending loans that have not been approved can be deleted.';
         }
 
-        if ($this->review_status !== null || $this->reviewed_at || $this->reviewed_by) {
+        if ($this->review_status !== null || $this->reviewed_at || $this->reviewed_by || $this->assigned_loan_officer_id !== null) {
             return 'Loans with review history cannot be deleted. Reject the application to preserve its history.';
         }
 
@@ -556,6 +580,7 @@ class Loan extends Model
             ['documents_count', 'documents', 'uploaded documents'],
             ['group_members_count', 'groupMembers', 'co-maker records'],
             ['collection_run_items_count', 'collectionRunItems', 'collection records'],
+            ['background_check_count', 'backgroundCheck', 'background check records'],
         ] as [$countAttribute, $relation, $description]) {
             $hasRecords = array_key_exists($countAttribute, $this->getAttributes())
                 ? (int) $this->getAttribute($countAttribute) > 0

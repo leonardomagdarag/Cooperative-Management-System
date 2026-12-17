@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Loan;
+use App\Models\LoanBackgroundCheck;
 use App\Models\User;
 use App\Support\PermissionCatalog;
 use Database\Seeders\LoanSeeder;
@@ -37,7 +38,22 @@ test('loan seeder attaches co-makers to every seeded loan', function () {
     }
 });
 
-test('loan officer role is no longer part of the role catalog', function () {
-    expect(PermissionCatalog::rolePresets())->not->toHaveKey('loan')
-        ->and(PermissionCatalog::officerRoles())->not->toContain('loan');
+test('loan officer role is part of the role catalog and seeded reviewed loans include background checks', function () {
+    expect(PermissionCatalog::rolePresets())->toHaveKey('loan')
+        ->and(PermissionCatalog::officerRoles())->toContain('loan');
+
+    $this->seed(SpatieRolePermissionSeeder::class);
+    $this->seed(UserSeeder::class);
+    $this->seed(LoanSeeder::class);
+
+    $loanOfficer = User::query()->where('email', 'cooperative-fixture+loan@gmail.com')->firstOrFail();
+    expect($loanOfficer->hasRole('loan'))->toBeTrue();
+
+    $reviewedLoans = Loan::query()->whereNotNull('reviewed_by')->get();
+    expect($reviewedLoans)->not->toBeEmpty()
+        ->and(LoanBackgroundCheck::count())->toBeGreaterThan(0);
+
+    foreach ($reviewedLoans as $loan) {
+        expect($loan->assigned_loan_officer_id)->toBe($loanOfficer->id);
+    }
 });

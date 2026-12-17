@@ -68,6 +68,7 @@ class DatabaseSeeder extends Seeder
             OversightRequestSeeder::class,      // two pending countersigns and one declined
             LoanDocumentSeeder::class,          // scanned paperwork on the loan files
             TransactionReceiptSeeder::class,    // printed receipts for counter transactions
+            CollectionRunSeeder::class,         // the loan officer's collection routes
             InterestDisbursementSeeder::class,  // month's interest on savings and share capital
 
             // 5. The audit trail last, so it reads the finished transaction set

@@ -15,6 +15,7 @@ test('seeded accounts use the requested role passwords and the shared member pas
         'admin' => 'FixtureOnly#Admin',
         'manager' => 'FixtureOnly#Manager',
         'accountant' => 'FixtureOnly#Accountant',
+        'loan' => 'FixtureOnly#Loan',
         'chairman' => 'FixtureOnly#Chairman',
         'member' => 'FixtureOnly#Members',
     ];

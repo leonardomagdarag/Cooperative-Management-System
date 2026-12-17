@@ -13,7 +13,6 @@ class RolePermissionSeeder extends Seeder
     public function run(): void
     {
         RolePermission::query()->where('role', 'treasurer')->delete();
-        RolePermission::query()->where('role', 'loan')->delete();
 
         $rolePermissions = [
             // ADMIN

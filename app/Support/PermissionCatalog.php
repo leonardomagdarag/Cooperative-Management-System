@@ -6,7 +6,7 @@ class PermissionCatalog
 {
     public static function officerRoles(): array
     {
-        return ['chairman', 'manager', 'accountant'];
+        return ['chairman', 'manager', 'accountant', 'loan'];
     }
 
     public static function groups(): array
@@ -33,6 +33,8 @@ class PermissionCatalog
                 'loans.create',
                 'loans.encode',
                 'loans.update',
+                'loans.review',
+                'loans.assign',
                 'loans.approve',
                 'loans.reject',
                 'loans.disburse',
@@ -119,6 +121,15 @@ class PermissionCatalog
                 'oversight.request',
                 'oversight.approve',
             ],
+            'Collections' => [
+                'collections.view-own',
+                'collections.create',
+                'collections.submit',
+                'collections.view-all',
+                'collections.review',
+                'collections.approve',
+                'collections.workflow.update',
+            ],
             'Receipts' => [
                 'receipts.reissue',
             ],
@@ -138,6 +149,7 @@ class PermissionCatalog
             'chairman' => 'Chairman',
             'manager' => 'Manager',
             'accountant' => 'Accountant',
+            'loan' => 'Loan Officer',
             'developer' => 'Developer',
         ];
     }
@@ -149,6 +161,7 @@ class PermissionCatalog
             'chairman' => 'Full operational authority and oversight authority.',
             'manager' => 'Broad operational oversight across officers, members, services, and reporting.',
             'accountant' => 'Transaction handling, service processing, member onboarding, and financial reporting support.',
+            'loan' => 'Loan application intake, background checks and interviews, credit investigation, and field collection runs.',
             'developer' => 'Full testing access granted through the permission catalog. Countersign approval remains chairman-only.',
         ];
     }
@@ -182,6 +195,7 @@ class PermissionCatalog
                 'profile.view',
                 'profile.update',
                 'oversight.request',
+                'collections.workflow.update',
                 'financial_settings.view',
                 'financial_settings.update',
                 'interest.view',
@@ -205,6 +219,8 @@ class PermissionCatalog
                 'loans.create',
                 'loans.encode',
                 'loans.update',
+                'loans.review',
+                'loans.assign',
                 'loans.approve',
                 'loans.reject',
                 'loans.disburse',
@@ -250,6 +266,10 @@ class PermissionCatalog
                 'profile.update',
                 'oversight.view',
                 'oversight.approve',
+                'collections.view-all',
+                'collections.review',
+                'collections.approve',
+                'collections.workflow.update',
                 'receipts.reissue',
                 'financial_settings.view',
                 'interest.view',
@@ -271,6 +291,8 @@ class PermissionCatalog
                 'loans.create',
                 'loans.encode',
                 'loans.update',
+                'loans.review',
+                'loans.assign',
                 'loans.approve',
                 'loans.reject',
                 'loans.disburse',
@@ -302,6 +324,9 @@ class PermissionCatalog
                 'notifications.view',
                 'profile.view',
                 'profile.update',
+                'collections.view-all',
+                'collections.review',
+                'collections.approve',
                 'receipts.reissue',
                 'financial_settings.view',
                 'financial_settings.update',
@@ -346,7 +371,31 @@ class PermissionCatalog
                 'notifications.view',
                 'profile.view',
                 'profile.update',
+                'collections.view-all',
                 'interest.view',
+            ],
+            'loan' => [
+                'dashboard.view',
+                'members.view',
+                'members.view-loans',
+                'members.view-ids',
+                'members.view-financial',
+                'services.view',
+                'loans.view',
+                'loans.create',
+                'loans.encode',
+                'loans.review',
+                'loans.reject',
+                'settings.view',
+                'branches.bypass',
+                'tickets.view',
+                'tickets.reply',
+                'notifications.view',
+                'profile.view',
+                'profile.update',
+                'collections.view-own',
+                'collections.create',
+                'collections.submit',
             ],
             // Testing role: every catalog permission is granted through the
             // normal authorization path. The two maker-checker permissions are

@@ -20,6 +20,7 @@ use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\BranchScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -146,7 +147,7 @@ class NotificationService
             }
 
             if (in_array('officers', $visibility, true)) {
-                $officerRoles = ['admin', 'chairman', 'manager', 'accountant', 'developer'];
+                $officerRoles = ['admin', 'chairman', 'manager', 'accountant', 'loan', 'developer'];
                 $userIds = $userIds->merge(User::role($officerRoles)->pluck('id'));
             }
 
@@ -178,7 +179,7 @@ class NotificationService
                         )
                     )->name('announcement-emails')->dispatch();
 
-                    Log::info("Announcement email batch dispatched for {$batch->total()} users");
+                    Log::info("Announcement email batch dispatched for {$batch->totalJobs} users");
                 } catch (Throwable $e) {
                     Log::error("Failed to dispatch announcement email batch: {$e->getMessage()}");
                 }
@@ -374,7 +375,7 @@ class NotificationService
         $this->notifyLoanLifecycle(
             $loan,
             'Loan Application Under Review',
-            "Your loan application {$loan->loan_number} is now being reviewed by cooperative staff.",
+            "Your loan application {$loan->loan_number} has been assigned to a loan officer for review and background check.",
         );
     }
 
@@ -383,8 +384,87 @@ class NotificationService
         $this->notifyLoanLifecycle(
             $loan,
             'Loan Application Endorsed',
-            "Your loan application {$loan->loan_number} has been endorsed and is awaiting final approval by the chairman.",
+            "Your loan application {$loan->loan_number} has been marked for approval and is awaiting final confirmation from the General Manager.",
             'high',
+        );
+    }
+
+    public function notifyLoanAssignedToOfficer(Loan $loan, User $officer): void
+    {
+        $borrowerName = trim(($loan->user?->personalData?->first_name ?? '').' '.($loan->user?->personalData?->last_name ?? ''));
+        $borrowerLabel = $borrowerName ?: ($loan->user?->user_number ?? 'a member');
+
+        $this->create(
+            $officer,
+            'general',
+            'Loan Application Assigned for Background Check',
+            "Loan {$loan->loan_number} ({$borrowerLabel}) was assigned to you for background check and interview.",
+            'high',
+            '/dashboard/services?service=loan-review',
+            $loan
+        );
+    }
+
+    public function notifyManagersLoanForApproval(Loan $loan): void
+    {
+        $loan->loadMissing('user.personalData');
+        $borrowerName = trim(($loan->user?->personalData?->first_name ?? '').' '.($loan->user?->personalData?->last_name ?? ''));
+        $borrowerLabel = $borrowerName ?: ($loan->user?->user_number ?? 'a member');
+
+        $approvers = User::query()
+            ->where('account_status', 'active')
+            ->where('is_officer', true)
+            ->whereKeyNot($loan->user_id)
+            ->when($loan->reviewed_by, fn ($q) => $q->whereKeyNot($loan->reviewed_by))
+            ->get()
+            ->filter(function (User $candidate) use ($loan): bool {
+                if (! $candidate->can('loans.approve')) {
+                    return false;
+                }
+
+                if (! BranchScope::canAccessBranch($candidate, $loan->branch_id)) {
+                    return false;
+                }
+
+                return $candidate->hasRole('manager') || $candidate->hasRole('chairman');
+            });
+
+        $managers = $approvers->filter(fn (User $candidate) => $candidate->hasRole('manager'));
+        $recipients = $managers->isNotEmpty() ? $managers : $approvers;
+
+        foreach ($recipients as $recipient) {
+            $this->create(
+                $recipient,
+                'general',
+                'Loan Marked for Final Approval',
+                "Loan {$loan->loan_number} ({$borrowerLabel}) passed background check and is ready for your final approval.",
+                'high',
+                '/dashboard/services?service=loan-review',
+                $loan
+            );
+        }
+    }
+
+    public function notifyLoanReturnedToOfficer(Loan $loan, ?string $notes = null): void
+    {
+        $officer = $loan->assignedLoanOfficer;
+        if (! $officer || $officer->account_status !== 'active') {
+            return;
+        }
+
+        $message = "Loan {$loan->loan_number} was returned by management for further review.";
+        if (filled($notes)) {
+            $message .= ' Notes: '.$notes;
+        }
+
+        $this->create(
+            $officer,
+            'general',
+            'Loan Returned for Further Review',
+            $message,
+            'high',
+            '/dashboard/services?service=loan-review',
+            $loan
         );
     }
 

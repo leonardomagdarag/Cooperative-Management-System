@@ -42,7 +42,7 @@ test('the whole seeder runs on an empty database and produces a coherent coopera
     $this->seed(DatabaseSeeder::class);
 
     // Nothing should be missing.
-    expect(User::count())->toBe(25)
+    expect(User::count())->toBe(26)
         ->and(Branch::count())->toBe(2)
         ->and(LoanProduct::count())->toBe(3)
         ->and(Account::count())->toBe(40)
@@ -56,7 +56,7 @@ test('the whole seeder runs on an empty database and produces a coherent coopera
     // The previously empty modules carry data too.
     expect(MemberApplication::count())->toBeGreaterThan(0)
         ->and(Ticket::count())->toBeGreaterThan(0)
-        ->and(CollectionRun::count())->toBe(0)
+        ->and(CollectionRun::count())->toBe(2)
         ->and(TrustedDevice::count())->toBeGreaterThan(0)
         ->and(PrivilegedActionRequest::count())->toBeGreaterThan(0)
         ->and(LoanDocument::count())->toBeGreaterThan(0)
@@ -64,7 +64,8 @@ test('the whole seeder runs on an empty database and produces a coherent coopera
         ->and(InterestDisbursement::count())->toBe(12)
         ->and(Transaction::where('transaction_type', 'interest')->where('status', 'completed')->count())->toBeGreaterThan(0)
         ->and(Transaction::where('transaction_type', 'loan_payment')->whereNotNull('account_id')->count())->toBe(0)
-        ->and(DB::table('loan_payment_installment_allocations')->count())->toBe(Transaction::where('transaction_type', 'loan_payment')->count());
+        ->and(DB::table('loan_payment_installment_allocations')->count())->toBeGreaterThanOrEqual(Transaction::where('transaction_type', 'loan_payment')->count())
+        ->and(DB::table('loan_payment_installment_allocations')->distinct('transaction_id')->count('transaction_id'))->toBe(Transaction::where('transaction_type', 'loan_payment')->count());
 
     // The chairman is the fifth officer and can countersign privileged actions.
     $chairman = User::where('user_number', 'USR000006')->firstOrFail();

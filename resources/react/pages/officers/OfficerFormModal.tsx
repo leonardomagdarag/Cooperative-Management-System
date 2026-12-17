@@ -25,6 +25,7 @@ const roleOptions = [
     { value: 'chairman', label: 'Chairman' },
     { value: 'manager', label: 'Manager' },
     { value: 'accountant', label: 'Accountant' },
+    { value: 'loan', label: 'Loan Officer' },
 ];
 
 export default function OfficerFormModal({ officer, onClose }: { officer?: any; onClose: () => void }) {
@@ -61,9 +62,11 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
     // For new officers, email and phone must be verified via OTP.
     const [isEmailVerified, setIsEmailVerified] = useState(isEdit);
     const [isPhoneVerified, setIsPhoneVerified] = useState(isEdit);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     const saveMutation = useMutation({
         mutationFn: (payload: any) => {
+            setSubmitError(null);
             if (isEdit) {
                 return api.put(`/api/members/${officer.id}`, payload);
             }
@@ -83,7 +86,17 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
             onClose();
         },
         onError: (err: any) => {
-            addToast(err.response?.data?.message || 'Failed to save officer', 'error');
+            const data = err.response?.data;
+            const message = data?.message || 'Failed to save officer';
+            setSubmitError(message);
+            if (data?.errors && typeof data.errors === 'object') {
+                const fieldErrs: FieldErrors = {};
+                for (const [key, val] of Object.entries(data.errors)) {
+                    fieldErrs[key] = Array.isArray(val) ? String(val[0]) : String(val);
+                }
+                setErrors(prev => ({ ...prev, ...fieldErrs }));
+            }
+            addToast(message, 'error');
         },
     });
 
@@ -167,6 +180,12 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
                 </div>
 
                 <div className="p-6 flex-1 overflow-y-auto">
+                    {submitError && (
+                        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5" role="alert">
+                            <i className="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                            <span>{submitError}</span>
+                        </div>
+                    )}
                     <div className="flex items-center mb-6">
                         {steps.map((s, i) => (
                             <div key={s.title} className="flex-1 flex items-center">

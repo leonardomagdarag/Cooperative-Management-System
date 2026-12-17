@@ -21,3 +21,18 @@ export function formatPeso(amount: number | string | null | undefined): string {
     if (!Number.isFinite(value)) return '₱0.00';
     return `₱${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+/** Current calendar date formatted as YYYY-MM-DD in Asia/Manila time for HTML date inputs. */
+export function todayDateInput(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(new Date());
+}
+
+/** Normalize legacy `<br>` tags stored in editable plain-text fields into line breaks. */
+export function formatMultilineText(value: string): string {
+    return value.replace(/\s*<br\s*\/?>\s*/gi, '\n');
+}

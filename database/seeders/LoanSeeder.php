@@ -4,8 +4,10 @@ namespace Database\Seeders;
 
 use App\Models\Account;
 use App\Models\Loan;
+use App\Models\LoanBackgroundCheck;
 use App\Models\LoanProduct;
 use App\Models\User;
+use App\Support\LoanBackgroundCheckCatalog;
 use Carbon\Carbon;
 use Database\Seeders\Support\LedgerWriter;
 use Database\Seeders\Support\MemberRoster;
@@ -28,11 +30,11 @@ use Illuminate\Support\Collection;
  */
 class LoanSeeder extends Seeder
 {
-    /** The accountant handles loan review and interview records. */
-    private const REVIEWER = 'USR000004';
+    /** Loan officer, who runs the review, background check, and interviews. */
+    private const REVIEWER = 'USR000005';
 
-    /** Chairman, who signs off approved loans. */
-    private const APPROVER = 'USR000002';
+    /** General Manager, who gives final approval on loans. */
+    private const APPROVER = 'USR000003';
 
     public function run(): void
     {
@@ -117,6 +119,8 @@ class LoanSeeder extends Seeder
             }
 
             $loan->groupMembers()->sync($coMakerSync);
+
+            $this->seedBackgroundCheck($loan, $coMakerIds, $ledger);
         }
 
         $this->command?->info('Loan portfolio: '.Loan::count().' loans.');
@@ -224,6 +228,9 @@ class LoanSeeder extends Seeder
             'loan_status' => $loanStatus,
             'review_status' => $reviewStatus,
             'reviewed_by' => $reviewStatus ? $ledger->officer(self::REVIEWER)?->id : null,
+            'assigned_loan_officer_id' => $reviewStatus ? $ledger->officer(self::REVIEWER)?->id : null,
+            'assigned_by' => $reviewStatus ? $ledger->officer(self::APPROVER)?->id : null,
+            'assigned_at' => $reviewStatus ? ($this->reviewedAt($plan, $appliedAt) ?? $appliedAt) : null,
             'reviewed_at' => $reviewStatus ? $this->reviewedAt($plan, $appliedAt) : null,
             'review_notes' => $plan['review_notes'] ?? null,
             'approved_by' => $isApproved ? $ledger->officer(self::APPROVER)?->id : null,
@@ -340,6 +347,83 @@ class LoanSeeder extends Seeder
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  list<int>  $coMakerIds
+     */
+    private function seedBackgroundCheck(Loan $loan, array $coMakerIds, LedgerWriter $ledger): void
+    {
+        if ($loan->review_status === null && ! in_array($loan->loan_status, ['approved', 'active', 'paid_off', 'rejected'], true)) {
+            return;
+        }
+
+        $hasCoMakers = $coMakerIds !== [];
+        $checklist = LoanBackgroundCheckCatalog::defaultChecklist($hasCoMakers);
+        $reviewerId = $loan->assigned_loan_officer_id ?? $loan->reviewed_by ?? $ledger->officer(self::REVIEWER)?->id;
+        $reviewedAt = $loan->reviewed_at ?? $loan->applied_at ?? now();
+
+        if ($loan->review_status === 'endorsed_for_approval' || in_array($loan->loan_status, ['approved', 'active', 'paid_off'], true)) {
+            foreach ($checklist as &$item) {
+                $item['status'] = ($item['key'] === 'co_maker_verified' && ! $hasCoMakers) ? 'not_applicable' : 'verified';
+            }
+            unset($item);
+
+            $recommendation = 'recommended';
+            $interviewConducted = true;
+            $completedAt = $reviewedAt;
+            $lockedAt = in_array($loan->loan_status, ['approved', 'active', 'paid_off'], true) ? ($loan->approved_at ?? $reviewedAt) : null;
+        } elseif ($loan->review_status === 'review_rejected' || $loan->loan_status === 'rejected') {
+            foreach ($checklist as &$item) {
+                if ($item['key'] === 'repayment_capacity_verified') {
+                    $item['status'] = 'failed';
+                    $item['remarks'] = $loan->review_notes ?: 'Repayment capacity did not meet cooperative threshold.';
+                } elseif ($item['key'] === 'co_maker_verified' && ! $hasCoMakers) {
+                    $item['status'] = 'not_applicable';
+                } else {
+                    $item['status'] = 'verified';
+                }
+            }
+            unset($item);
+
+            $recommendation = 'not_recommended';
+            $interviewConducted = true;
+            $completedAt = $reviewedAt;
+            $lockedAt = $reviewedAt;
+        } else {
+            $verifiedKeys = ['declared_address_verified', 'identity_verified', 'income_source_verified'];
+            foreach ($checklist as &$item) {
+                if (in_array($item['key'], $verifiedKeys, true)) {
+                    $item['status'] = 'verified';
+                } elseif ($item['key'] === 'co_maker_verified' && ! $hasCoMakers) {
+                    $item['status'] = 'not_applicable';
+                } else {
+                    $item['status'] = 'pending';
+                }
+            }
+            unset($item);
+
+            $recommendation = 'pending';
+            $interviewConducted = false;
+            $completedAt = null;
+            $lockedAt = null;
+        }
+
+        LoanBackgroundCheck::query()->updateOrCreate(
+            ['loan_id' => $loan->id],
+            [
+                'conducted_by' => $reviewerId,
+                'checklist' => $checklist,
+                'interview_conducted' => $interviewConducted,
+                'interview_date' => $interviewConducted ? $reviewedAt : null,
+                'interview_notes' => $loan->interview_notes,
+                'residence_verified_at' => $reviewedAt,
+                'recommendation' => $recommendation,
+                'summary_notes' => $loan->review_notes,
+                'completed_at' => $completedAt,
+                'locked_at' => $lockedAt,
+            ]
+        );
     }
 
     /**

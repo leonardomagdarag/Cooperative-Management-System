@@ -66,10 +66,14 @@ class AuthController extends Controller
         if (! $user) {
             if ($failedUser = $candidates->first()) {
                 $key = 'security:failed_login_attempts:user:'.$failedUser->id;
-                $attempts = (int) Cache::increment($key);
+                Cache::add($key, 0, now()->addMinutes(30));
+                $incremented = Cache::increment($key);
+                $attempts = is_int($incremented) && $incremented > 0
+                    ? $incremented
+                    : max(1, ((int) Cache::get($key, 0)) + 1);
                 Cache::put($key, $attempts, now()->addMinutes(30));
 
-                if ($attempts === 3 || $attempts % 5 === 0) {
+                if ($attempts > 0 && ($attempts === 3 || $attempts % 5 === 0)) {
                     $this->notificationService->notifyFailedLogins($failedUser, $attempts, (string) $request->ip());
                 }
 

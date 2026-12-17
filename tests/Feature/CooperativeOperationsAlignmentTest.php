@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->admin = User::where('email', 'cooperative-fixture+admin@gmail.com')->firstOrFail();
     $this->manager = User::where('email', 'cooperative-fixture+manager@gmail.com')->firstOrFail();
     $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
-    $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
+    $this->loanOfficer = User::where('email', 'cooperative-fixture+loan@gmail.com')->firstOrFail();
     $this->borrower = User::where('user_number', 'USR000007')->firstOrFail();
 });
 
@@ -160,7 +160,7 @@ test('loan payment allocation rejects skipping earlier unpaid installments', fun
         ->toThrow(HttpException::class);
 });
 
-test('approving officer cannot disburse their own approved loan', function () {
+test('general manager can disburse their own approved loan while officers without disburse permission cannot', function () {
     $loan = Loan::create([
         'user_id' => $this->borrower->id,
         'branch_id' => $this->manager->branch_id,
@@ -176,16 +176,13 @@ test('approving officer cannot disburse their own approved loan', function () {
         'approved_by' => $this->manager->id,
     ]);
 
-    $this->manager->givePermissionTo('loans.disburse');
-
-    // Manager who approved the loan is forbidden from disbursing it
-    $this->actingAs($this->manager)
+    // An officer without loans.disburse is forbidden from disbursing
+    $this->actingAs($this->loanOfficer)
         ->postJson("/api/loans/{$loan->id}/disburse", ['destination' => 'cash'])
         ->assertForbidden();
 
-    // A different officer with loans.disburse CAN disburse it
-    $this->accountant->givePermissionTo('loans.disburse');
-    $this->actingAs($this->accountant)
+    // General Manager has loans.disburse via role preset and can disburse their own approved loan
+    $this->actingAs($this->manager)
         ->postJson("/api/loans/{$loan->id}/disburse", ['destination' => 'cash'])
         ->assertOk();
 

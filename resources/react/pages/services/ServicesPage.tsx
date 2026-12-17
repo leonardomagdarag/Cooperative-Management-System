@@ -40,8 +40,12 @@ export default function ServicesPage() {
     const perms = user?.permissions || [];
     const isOfficer = user?.primary_role !== 'member' && user?.primary_role !== null;
     const canApprove = perms.includes('transactions.approve') || perms.includes('deposits.approve') || perms.includes('withdrawals.approve');
-    const canReviewLoans = perms.includes('loans.update');
+    const canReviewLoans = perms.includes('loans.review') || perms.includes('loans.update') || perms.includes('loans.approve');
     const canDeposit = perms.includes('deposits.create') || perms.includes('services.create');
+    const canWithdraw = perms.includes('withdrawals.create') || perms.includes('services.create');
+    const canApplyLoan = perms.includes('loans.create') || perms.includes('services.create');
+    const canLoanPayment = perms.includes('transactions.create') || perms.includes('services.create');
+    const hasAnyMemberService = canDeposit || canWithdraw || canApplyLoan || canLoanPayment;
 
     const activeService = (searchParams.get('service') as ServiceType) || null;
     const setActiveService = (svc: ServiceType) => {
@@ -229,6 +233,10 @@ export default function ServicesPage() {
     const handleWizardComplete = () => {
         setActiveService(null);
         setWizardDirty(false);
+        queryClient.invalidateQueries({ queryKey: ['my-pending-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['loans'] });
+        queryClient.invalidateQueries({ queryKey: ['reviewable-loans'] });
         if (isOfficer) {
             queryClient.invalidateQueries({ queryKey: ['services-pending'] });
             queryClient.invalidateQueries({ queryKey: ['selected-member', selectedMember?.id] });
@@ -241,8 +249,8 @@ export default function ServicesPage() {
             case 'withdraw': return <WithdrawalWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} memberDetail={hasSelectedMember ? selectedMemberDetail : undefined} onDirtyChange={setWizardDirty} availability={availability?.withdrawal} />;
             case 'loan': return <LoanApplicationWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} onDirtyChange={setWizardDirty} />;
             case 'payment': return <LoanPaymentWizard onComplete={handleWizardComplete} onRequestClose={closeWizard} selectedMember={selectedMember} onDirtyChange={setWizardDirty} availability={availability?.loan_payment} />;
-            case 'approve': return <TransactionApproval onComplete={() => setActiveService(null)} onRequestClose={closeWizard} />;
-            case 'loan-review': return <LoanReviewModal onComplete={() => setActiveService(null)} onRequestClose={closeWizard} />;
+            case 'approve': return <TransactionApproval onComplete={handleWizardComplete} onRequestClose={closeWizard} />;
+            case 'loan-review': return <LoanReviewModal onComplete={handleWizardComplete} onRequestClose={closeWizard} />;
             default: return null;
         }
     };
@@ -273,14 +281,14 @@ export default function ServicesPage() {
                                 )}
                                 <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600" aria-hidden="true"><i className="fas fa-file-alt text-white text-xl"></i></span>
                                 <span className="block text-base font-bold text-gray-900">Loan Applications</span>
-                                <span className="mt-1 block text-sm text-gray-600">Review and endorse pending loan applications</span>
+                                <span className="mt-1 block text-sm text-gray-600">Assign, conduct background checks, and process pending loan applications</span>
                             </button>
                         )}
                     </div>
                 </section>
             )}
 
-            {isOfficer && (
+            {isOfficer && hasAnyMemberService && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <div className="mb-4 flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700"><i className="fas fa-user-tie" aria-hidden="true"></i></span>
@@ -396,7 +404,7 @@ export default function ServicesPage() {
                 </section>
             )}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            {(!isOfficer || hasAnyMemberService) && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-5">
                     {isOfficer && <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Step 2</p>}
                     <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{t('Choose a service')}</h2>
@@ -416,7 +424,7 @@ export default function ServicesPage() {
 
                 {isOfficer ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <ServiceCard
+                        {canDeposit && <ServiceCard
                             icon={
                                 <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3.586L7.707 9.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 10.586V7z" clipRule="evenodd"/>
@@ -425,11 +433,11 @@ export default function ServicesPage() {
                             color="green"
                             label="Deposit Money"
                             desc="Add funds to savings or share capital"
-                            locked={!hasSelectedMember || !canDeposit}
+                            locked={!hasSelectedMember}
                             maintenance={availability?.deposit?.global === false || availability?.deposit?.officer === false}
                             onClick={() => openService('deposit')}
-                        />
-                        <ServiceCard
+                        />}
+                        {canWithdraw && <ServiceCard
                             icon={
                                 <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3.586L7.707 9.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 10.586V7z" clipRule="evenodd" transform="rotate(180 10 10)"/>
@@ -441,8 +449,8 @@ export default function ServicesPage() {
                             locked={!hasSelectedMember}
                             maintenance={availability?.withdrawal?.global === false || availability?.withdrawal?.officer === false}
                             onClick={() => openService('withdraw')}
-                        />
-                        <ServiceCard
+                        />}
+                        {canApplyLoan && <ServiceCard
                             icon={
                                 <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd"/>
@@ -454,8 +462,8 @@ export default function ServicesPage() {
                             locked={!hasSelectedMember}
                             maintenance={availability?.loan_application?.global === false || availability?.loan_application?.officer === false}
                             onClick={() => openService('loan')}
-                        />
-                        <ServiceCard
+                        />}
+                        {canLoanPayment && <ServiceCard
                             icon={
                                 <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
@@ -468,7 +476,7 @@ export default function ServicesPage() {
                             locked={!hasSelectedMember}
                             maintenance={availability?.loan_payment?.global === false || availability?.loan_payment?.officer === false}
                             onClick={() => openService('payment')}
-                        />
+                        />}
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -535,9 +543,9 @@ export default function ServicesPage() {
                         />
                     </div>
                 )}
-            </section>
+            </section>}
 
-            {isOfficer && hasSelectedMember && <section aria-labelledby="services-overview-title" className="space-y-4">
+            {isOfficer && hasAnyMemberService && hasSelectedMember && <section aria-labelledby="services-overview-title" className="space-y-4">
                 <div>
                     <h2 id="services-overview-title" className="text-lg font-bold text-slate-900">{isOfficer ? `${selectedMember.name}'s overview` : t('Your accounts at a glance')}</h2>
                     <p className="text-sm text-slate-600">{t(isOfficer ? 'Balances and activity for the selected member.' : 'Your current balances and request activity.')}</p>

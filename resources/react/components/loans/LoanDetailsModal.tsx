@@ -7,6 +7,7 @@ import LoadingIndicator from '../ui/LoadingIndicator';
 import Modal from '../ui/Modal';
 import ModalTabs from '../ui/ModalTabs';
 import AmortizationTable from './AmortizationTable';
+import BackgroundCheckReport, { type LoanBackgroundCheckData } from './BackgroundCheckReport';
 import CoMakerList, { type CoMaker } from './CoMakerList';
 import PaymentHistoryTable, { type PaymentRecord } from './PaymentHistoryTable';
 
@@ -44,6 +45,7 @@ export interface LoanDetails {
     payment_schedule?: ScheduleRow[] | null;
     payments?: PaymentRecord[] | null;
     documents?: { id: number; original_name: string; file_size?: number | null; url: string }[];
+    background_check?: LoanBackgroundCheckData | null;
 }
 
 interface LoanDetailsModalProps {
@@ -52,6 +54,7 @@ interface LoanDetailsModalProps {
     loadFailed?: boolean;
     borrowerName?: string;
     borrowerNumber?: string | null;
+    assignedOfficerName?: string;
     reviewerName?: string;
     nextApprover?: string;
     onUpload?: (file: File) => void;
@@ -81,7 +84,7 @@ function DetailRow({ label, children, hint }: { label: string; children: ReactNo
 }
 
 export default function LoanDetailsModal({
-    loan, onClose, loadFailed, borrowerName, borrowerNumber, reviewerName, nextApprover, onUpload, uploading,
+    loan, onClose, loadFailed, borrowerName, borrowerNumber, assignedOfficerName, reviewerName, nextApprover, onUpload, uploading,
 }: LoanDetailsModalProps) {
     const { t } = useLanguage();
     const [tab, setTab] = useState('overview');
@@ -97,6 +100,7 @@ export default function LoanDetailsModal({
         { key: 'history', label: t('Payment History'), icon: 'fas fa-history' },
         { key: 'documents', label: t('Documents'), icon: 'fas fa-file-alt' },
         { key: 'co-makers', label: t('Co-makers'), icon: 'fas fa-users' },
+        ...(loan?.background_check ? [{ key: 'background-check', label: t('Background Check'), icon: 'fas fa-clipboard-check' }] : []),
     ];
 
     return (
@@ -186,6 +190,7 @@ export default function LoanDetailsModal({
                         <DetailRow label={t('Approved')}>{loan.approved_at || '—'}</DetailRow>
                         <DetailRow label={t('Due Date')} hint="The final scheduled date for repaying the loan.">{loan.due_date || '—'}</DetailRow>
                         {loan.approved_by && <DetailRow label={t('Approved By')}>{loan.approved_by}</DetailRow>}
+                        {assignedOfficerName && <DetailRow label={t('Assigned Loan Officer')}>{assignedOfficerName}</DetailRow>}
                         {reviewerName && <DetailRow label={t('Reviewed / Endorsed By')}>{reviewerName}</DetailRow>}
                         {nextApprover && <DetailRow label={t('Next Approver')}>{nextApprover}</DetailRow>}
                     </dl>
@@ -259,6 +264,7 @@ export default function LoanDetailsModal({
             )}
 
             {loan && tab === 'co-makers' && <CoMakerList members={loan.group_members} />}
+            {loan && loan.background_check && tab === 'background-check' && <BackgroundCheckReport backgroundCheck={loan.background_check} />}
         </Modal>
     );
 }

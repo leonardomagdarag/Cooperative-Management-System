@@ -61,8 +61,8 @@ class LeoLoanDueTestSeeder extends Seeder
             return;
         }
 
-        $approverId = User::query()->where('email', SeedAccountEmails::officer('admin'))->value('id');
-        $officerId = User::query()->where('email', SeedAccountEmails::officer('accountant'))->value('id');
+        $approverId = User::query()->where('email', SeedAccountEmails::officer('manager'))->value('id');
+        $officerId = User::query()->where('email', SeedAccountEmails::officer('loan'))->value('id');
 
         $dueDate = Carbon::today()->addDay();
 

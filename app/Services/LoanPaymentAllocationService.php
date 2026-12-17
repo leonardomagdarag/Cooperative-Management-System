@@ -74,4 +74,52 @@ class LoanPaymentAllocationService
         abort_if($penaltyAmount > (float) $loan->accruedPenalty() + 0.01, 422, 'Penalty allocation exceeds the current accrued penalty.');
         abort_if(abs(($allocatedTotal + $penaltyAmount) - (float) $transaction->amount) > 0.01, 422, 'Payment amount must equal selected installment amounts plus penalty.');
     }
+
+    /**
+     * Split a payment across accrued overdue penalty and the oldest unpaid
+     * installments in cents so collection payments reconcile to Loan::paymentSchedule().
+     *
+     * @return array{penalty_amount: float, allocations: list<array{period: int, amount: float}>}
+     */
+    public function allocateOldestFirst(Loan $loan, float $paymentAmount): array
+    {
+        $paymentCents = max(0, (int) round($paymentAmount * 100));
+        $schedule = $loan->paymentSchedule() ?? [];
+        $accruedPenaltyCents = max(0, (int) round($loan->accruedPenalty($schedule) * 100));
+        $penaltyCents = min($accruedPenaltyCents, $paymentCents);
+        $remainingCents = $paymentCents - $penaltyCents;
+
+        $reservedAllocations = DB::table('loan_payment_installment_allocations as allocations')
+            ->join('transactions', 'transactions.id', '=', 'allocations.transaction_id')
+            ->where('transactions.loan_id', $loan->id)
+            ->where('transactions.status', 'pending')
+            ->selectRaw('allocations.period, SUM(allocations.amount) as amount')
+            ->groupBy('allocations.period')
+            ->pluck('amount', 'period');
+
+        $allocations = [];
+        foreach ($schedule as $installment) {
+            if ($remainingCents <= 0) {
+                break;
+            }
+
+            $period = (int) $installment['period'];
+            $unpaidCents = max(0, (int) round(((float) $installment['amount_due'] - (float) ($reservedAllocations[$period] ?? 0)) * 100));
+            if ($unpaidCents <= 0) {
+                continue;
+            }
+
+            $applyCents = min($remainingCents, $unpaidCents);
+            $allocations[] = [
+                'period' => $period,
+                'amount' => round($applyCents / 100, 2),
+            ];
+            $remainingCents -= $applyCents;
+        }
+
+        return [
+            'penalty_amount' => round($penaltyCents / 100, 2),
+            'allocations' => $allocations,
+        ];
+    }
 }

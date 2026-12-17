@@ -591,7 +591,7 @@ class SettingsController extends Controller
                 }
 
                 if (isset($flags['officer']) && $flags['officer'] === false) {
-                    $officerRoles = ['admin', 'chairman', 'manager', 'accountant'];
+                    $officerRoles = ['admin', 'chairman', 'manager', 'accountant', 'loan'];
                     $notifyQuery(
                         User::whereHas('roles', fn ($q) => $q->whereIn('name', $officerRoles))
                             ->where('account_status', 'active'),
@@ -627,7 +627,7 @@ class SettingsController extends Controller
 
             // Officer OFF - notify active officers
             if (isset($flags['officer']) && $flags['officer'] === false) {
-                $officerRoles = ['admin', 'chairman', 'manager', 'accountant'];
+                $officerRoles = ['admin', 'chairman', 'manager', 'accountant', 'loan'];
                 $notifyQuery(
                     User::whereHas('roles', fn ($q) => $q->whereIn('name', $officerRoles))
                         ->where('account_status', 'active'),

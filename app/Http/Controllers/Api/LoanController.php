@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Loan;
+use App\Models\LoanBackgroundCheck;
+use App\Models\LoanBackgroundCheckDocument;
 use App\Models\LoanDocument;
 use App\Models\LoanProduct;
 use App\Models\PrivilegedActionRequest;
@@ -15,6 +17,7 @@ use App\Services\CountersignService;
 use App\Services\NotificationService;
 use App\Support\BranchScope;
 use App\Support\FinancialSettings;
+use App\Support\LoanBackgroundCheckCatalog;
 use App\Support\LoanCoMakers;
 use App\Support\SearchFilter;
 use Carbon\Carbon;
@@ -38,8 +41,15 @@ class LoanController extends Controller
 
         abort_if($overdueToday && ! $canViewAll, 403);
 
-        $query = Loan::with(['branch', 'user.personalData', 'reviewer.personalData', 'groupMembers.personalData', 'product'])
-            ->withCount(['transactions', 'documents', 'groupMembers', 'collectionRunItems']);
+        $query = Loan::with([
+            'branch',
+            'user.personalData',
+            'reviewer.personalData',
+            'assignedLoanOfficer.personalData',
+            'backgroundCheck',
+            'groupMembers.personalData',
+            'product',
+        ])->withCount(['transactions', 'documents', 'groupMembers', 'collectionRunItems', 'backgroundCheck']);
 
         if (! $canViewAll) {
             $query->where('user_id', $user->id);
@@ -71,6 +81,20 @@ class LoanController extends Controller
                 // A loan still counts as an application only until it has been approved.
                 $query->whereNull('approved_by')->whereNull('approved_at');
             }
+        }
+
+        if ($request->filled('review_status')) {
+            $reviewStatus = $request->string('review_status')->toString();
+            if ($reviewStatus === 'unassigned') {
+                $query->whereNull('review_status');
+            } elseif (in_array($reviewStatus, ['under_review', 'endorsed_for_approval', 'review_rejected'], true)) {
+                $query->where('review_status', $reviewStatus);
+            }
+        }
+
+        if ($request->boolean('assigned_to_me')) {
+            abort_unless($canViewAll, 403);
+            $query->where('assigned_loan_officer_id', $user->id);
         }
 
         if ($from = $request->string('from')->toString()) {
@@ -130,6 +154,8 @@ class LoanController extends Controller
                 'payment_frequency' => $l->payment_frequency,
                 'loan_status' => $l->loan_status,
                 'applied_at' => $l->applied_at?->format('Y-m-d'),
+                'approved_at' => $l->approved_at?->format('Y-m-d'),
+                'approved_by' => $l->approved_by,
                 'created_at' => $l->created_at->format('M d, Y'),
                 'due_date' => $l->due_date,
                 'amount_due' => $l->getAttribute('overdue_metrics')['amount_due'] ?? null,
@@ -145,12 +171,28 @@ class LoanController extends Controller
                 'review_status' => $l->review_status,
                 'review_status_label' => $l->review_status_label,
                 'reviewed_by' => $l->reviewed_by,
+                'assigned_loan_officer_id' => $l->assigned_loan_officer_id,
+                'assigned_loan_officer' => $l->assignedLoanOfficer ? [
+                    'id' => $l->assigned_loan_officer_id,
+                    'name' => $this->displayUserName($l->assignedLoanOfficer),
+                    'user_number' => $l->assignedLoanOfficer->user_number,
+                ] : null,
+                'assigned_at' => $l->assigned_at?->toISOString(),
                 'interview_status' => $l->interview_status,
                 'interview_schedule' => $l->interview_schedule?->format('Y-m-d\TH:i'),
                 'review_notes' => $l->review_notes,
                 'can_delete' => $l->deletionBlockReason() === null,
                 'reviewer' => $l->reviewer?->personalData ? trim($l->reviewer->personalData->first_name.' '.$l->reviewer->personalData->last_name) : null,
                 'co_makers' => $l->coMakerDetails(),
+                'background_check_summary' => $canViewAll
+                    ? LoanBackgroundCheckCatalog::summarize(
+                        $l->backgroundCheck?->checklist,
+                        $l->backgroundCheck?->recommendation,
+                        $l->backgroundCheck?->conditions,
+                        ($l->group_members_count ?? 0) > 0,
+                        (bool) $l->backgroundCheck?->isLocked()
+                    )
+                    : null,
             ]),
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
@@ -169,12 +211,16 @@ class LoanController extends Controller
         $loan->load([
             'product',
             'user.personalData.contact',
+            'user.personalData.address',
             'user.personalData.employment',
             'user.personalData.memberId',
             'user.accounts',
             'user.loans' => fn ($query) => $query->where('id', '!=', $loan->id)->latest(),
             'approvedBy.personalData',
             'reviewer.personalData',
+            'assignedLoanOfficer.personalData',
+            'backgroundCheck.conductedBy.personalData',
+            'backgroundCheck.documents.uploadedBy.personalData',
             'payments',
             'groupMembers.personalData',
             'documents.uploadedBy.personalData',
@@ -185,6 +231,9 @@ class LoanController extends Controller
         $totalPayable = $loan->totalPayable();
         $collectionMetrics = $loan->getCollectionMetrics();
         $lastInstallment = $schedule ? $schedule[count($schedule) - 1] : null;
+        $address = $loan->user?->personalData?->address;
+        $canViewBackgroundCheck = Gate::allows('viewBackgroundCheck', $loan);
+        $assignedOfficerName = $loan->assignedLoanOfficer ? $this->displayUserName($loan->assignedLoanOfficer) : null;
 
         return response()->json([
             'id' => $loan->id,
@@ -199,6 +248,19 @@ class LoanController extends Controller
             'term_months' => $loan->term_months,
             'payment_frequency' => $loan->payment_frequency,
             'loan_status' => $loan->loan_status,
+            'review_status' => $loan->review_status,
+            'review_status_label' => $loan->review_status_label,
+            'review_notes' => $loan->review_notes,
+            'interview_status' => $loan->interview_status,
+            'interview_schedule' => $loan->interview_schedule?->format('Y-m-d\TH:i'),
+            'interview_notes' => $loan->interview_notes,
+            'assigned_loan_officer_id' => $loan->assigned_loan_officer_id,
+            'assigned_loan_officer' => $loan->assignedLoanOfficer ? [
+                'id' => $loan->assigned_loan_officer_id,
+                'name' => $assignedOfficerName,
+                'user_number' => $loan->assignedLoanOfficer->user_number,
+            ] : null,
+            'assigned_at' => $loan->assigned_at?->toISOString(),
             'applied_at' => $loan->applied_at?->format('Y-m-d'),
             'approved_at' => $loan->approved_at?->format('Y-m-d'),
             'due_date' => $loan->due_date,
@@ -212,7 +274,7 @@ class LoanController extends Controller
             'penalty_frequency' => $loan->penalty_frequency,
             'interest_extension_penalty' => (bool) $loan->interest_extension_penalty,
             'progress' => $totalPayable > 0 ? round(($loan->schedulePaid() / $totalPayable) * 100, 1) : 0,
-            'estimated_interest' => $lastInstallment['total_interest'] ?? 0,
+            'estimated_interest' => $lastInstallment['total_interest'] ?? max(0, round($loan->totalPayable() - (float) ($loan->principal_amount ?? $loan->loan_amount), 2)),
             'estimated_total_repayment' => $lastInstallment['total_payment'] ?? $loan->totalPayable(),
             'payment_schedule' => $schedule,
             'borrower' => $loan->user?->personalData ? [
@@ -220,6 +282,22 @@ class LoanController extends Controller
                 'user_number' => $loan->user->user_number,
                 'email' => $loan->user->email,
                 'phone' => $loan->user->personalData->contact?->phone_no,
+                'address' => $address ? [
+                    'street' => $address->street,
+                    'barangay' => $address->barangay,
+                    'city_municipality' => $address->city_municipality,
+                    'province' => $address->province,
+                    'region' => $address->region,
+                    'zip_code' => $address->zip_code,
+                    'country' => $address->country,
+                    'full_address' => implode(', ', array_filter([
+                        $address->street,
+                        $address->barangay,
+                        $address->city_municipality,
+                        $address->province,
+                        $address->zip_code,
+                    ])),
+                ] : null,
                 'employment' => $loan->user->personalData->employment ? [
                     'type' => $loan->user->personalData->employment->employment_type,
                     'company' => $loan->user->personalData->employment->company,
@@ -293,11 +371,16 @@ class LoanController extends Controller
             'approved_by' => $loan->approvedBy?->personalData ? [
                 'name' => trim($loan->approvedBy->personalData->first_name.' '.$loan->approvedBy->personalData->last_name),
             ] : null,
-            'reviewed_by' => $loan->reviewer?->personalData ? [
-                'name' => trim($loan->reviewer->personalData->first_name.' '.$loan->reviewer->personalData->last_name),
+            'reviewed_by' => $loan->reviewer ? [
+                'id' => $loan->reviewed_by,
+                'name' => $this->displayUserName($loan->reviewer),
             ] : null,
             'next_approver' => $loan->loan_status === 'pending'
-                ? ($loan->review_status === 'endorsed_for_approval' ? 'Chairman' : 'Loan reviewer')
+                ? match ($loan->review_status) {
+                    'endorsed_for_approval' => 'General Manager',
+                    'under_review' => $assignedOfficerName ?: 'Loan Officer',
+                    default => 'Loan Officer',
+                }
                 : null,
             'payments' => $loan->payments->sortBy(fn ($p) => $p->transaction_date ?? $p->created_at)->values()->map(fn ($p, $idx) => [
                 'id' => $p->id,
@@ -318,6 +401,7 @@ class LoanController extends Controller
             ]),
             'group_members' => $coMakerDetails = $loan->coMakerDetails(),
             'co_makers' => $coMakerDetails,
+            ...($canViewBackgroundCheck ? ['background_check' => $this->serializeBackgroundCheck($loan)] : []),
         ]);
     }
 
@@ -719,6 +803,252 @@ class LoanController extends Controller
         ], 202);
     }
 
+    public function availableLoanOfficers(): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless(
+            $user && ($user->can('loans.assign') || $user->can('loans.review') || $user->can('loans.approve')),
+            403
+        );
+
+        $officers = BranchScope::applyToUsers(
+            User::query()->where('account_status', 'active')->where('is_officer', true),
+            $user
+        )
+            ->with(['personalData', 'branch', 'roles'])
+            ->get()
+            ->filter(fn (User $candidate) => $candidate->hasRole('loan') || $candidate->can('loans.review'))
+            ->values()
+            ->map(fn (User $officer) => [
+                'id' => $officer->id,
+                'name' => $this->displayUserName($officer),
+                'user_number' => $officer->user_number,
+                'primary_role' => $officer->primary_role,
+                'branch_id' => $officer->branch_id,
+                'branch_name' => $officer->branch?->name,
+            ]);
+
+        return response()->json(['data' => $officers]);
+    }
+
+    public function assignLoanOfficer(Request $request, Loan $loan): JsonResponse
+    {
+        $actor = Auth::user();
+        Gate::authorize('assign', $loan);
+        abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be assigned.');
+
+        $validated = $request->validate([
+            'loan_officer_id' => 'required|integer|exists:users,id',
+        ]);
+
+        $officer = User::with('personalData')->findOrFail($validated['loan_officer_id']);
+        abort_unless(! $officer->trashed() && $officer->account_status === 'active' && $officer->is_officer, 422, 'Select an active loan officer.');
+        abort_if((int) $officer->id === (int) $loan->user_id, 422, 'A borrower cannot be assigned to review their own loan.');
+        abort_unless($officer->hasRole('loan') || $officer->can('loans.review'), 422, 'Selected officer does not have loan review permissions.');
+        abort_unless(BranchScope::canAccessBranch($officer, $loan->branch_id), 422, 'Selected loan officer cannot access this loan branch.');
+
+        $transitionedToReview = false;
+
+        DB::transaction(function () use ($loan, $officer, $actor, &$transitionedToReview) {
+            $lockedLoan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedLoan->loan_status === 'pending', 422, 'Only pending loan applications can be assigned.');
+
+            $existingCheck = $lockedLoan->backgroundCheck()->first();
+            abort_if($existingCheck && $existingCheck->isLocked(), 409, 'Background check is locked and cannot be reassigned.');
+
+            $transitionedToReview = $lockedLoan->review_status === null;
+            $updateData = [
+                'assigned_loan_officer_id' => $officer->id,
+                'assigned_by' => $actor->id,
+                'assigned_at' => now(),
+            ];
+
+            if ($transitionedToReview) {
+                $updateData['review_status'] = 'under_review';
+                $updateData['reviewed_by'] = $officer->id;
+                $updateData['reviewed_at'] = now();
+            }
+
+            $lockedLoan->update($updateData);
+
+            if ($existingCheck) {
+                $existingCheck->update(['conducted_by' => $officer->id]);
+            } else {
+                $hasCoMakers = $lockedLoan->groupMembers()->exists();
+                $lockedLoan->backgroundCheck()->create([
+                    'conducted_by' => $officer->id,
+                    'checklist' => LoanBackgroundCheckCatalog::defaultChecklist($hasCoMakers),
+                    'recommendation' => 'pending',
+                ]);
+            }
+        });
+
+        $loan->refresh();
+        app(AuditLogService::class)->log(
+            'loan.assigned',
+            'Loan officer assigned for background check and review.',
+            'loan',
+            $loan,
+            $actor,
+            ['assigned_loan_officer_id' => $officer->id]
+        );
+        app(NotificationService::class)->notifyLoanAssignedToOfficer($loan, $officer);
+        if ($transitionedToReview) {
+            app(NotificationService::class)->notifyLoanUnderReview($loan);
+        }
+
+        return response()->json([
+            'message' => 'Loan officer assigned.',
+            'data' => $loan->fresh(['assignedLoanOfficer.personalData', 'backgroundCheck']),
+        ]);
+    }
+
+    public function showBackgroundCheck(Loan $loan): JsonResponse
+    {
+        Gate::authorize('viewBackgroundCheck', $loan);
+
+        return response()->json([
+            'data' => $this->serializeBackgroundCheck($loan),
+        ]);
+    }
+
+    public function saveBackgroundCheck(Request $request, Loan $loan): JsonResponse
+    {
+        $user = Auth::user();
+        Gate::authorize('editBackgroundCheck', $loan);
+        abort_unless($loan->loan_status === 'pending', 422, 'Background checks can only be edited on pending loan applications.');
+
+        $this->assertCanEditAssignedLoan($loan, $user);
+
+        $check = $this->persistBackgroundCheck($request, $loan, $user);
+
+        app(AuditLogService::class)->log(
+            'loan.background_check_saved',
+            'Loan background check checklist updated.',
+            'loan',
+            $loan,
+            $user,
+            ['recommendation' => $check->recommendation]
+        );
+
+        return response()->json([
+            'message' => 'Background check saved.',
+            'data' => $this->serializeBackgroundCheck($loan->fresh()),
+        ]);
+    }
+
+    public function uploadBackgroundCheckDocument(Request $request, Loan $loan): JsonResponse
+    {
+        $user = Auth::user();
+        Gate::authorize('editBackgroundCheck', $loan);
+        abort_unless($loan->loan_status === 'pending', 422, 'Background check documents can only be uploaded on pending loans.');
+        $this->assertCanEditAssignedLoan($loan, $user);
+
+        $existingCheck = $loan->backgroundCheck()->first();
+        abort_if($existingCheck && $existingCheck->isLocked(), 409, 'This background check is locked after final decision.');
+
+        $validated = $request->validate([
+            'document' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:10240'],
+            'checklist_item_key' => 'nullable|string|max:80',
+            'caption' => 'nullable|string|max:255',
+        ]);
+
+        if (! $existingCheck) {
+            $hasCoMakers = $loan->groupMembers()->exists();
+            $existingCheck = $loan->backgroundCheck()->create([
+                'conducted_by' => $user->id,
+                'checklist' => LoanBackgroundCheckCatalog::defaultChecklist($hasCoMakers),
+                'recommendation' => 'pending',
+            ]);
+        }
+
+        if ($loan->review_status === null) {
+            $loan->update([
+                'review_status' => 'under_review',
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+                'assigned_loan_officer_id' => $loan->assigned_loan_officer_id ?? $user->id,
+                'assigned_at' => $loan->assigned_at ?? now(),
+            ]);
+        }
+
+        $upload = $validated['document'];
+        $path = $upload->store('loan-ci-documents/'.$loan->id, 'local');
+
+        $document = $existingCheck->documents()->create([
+            'loan_id' => $loan->id,
+            'checklist_item_key' => $validated['checklist_item_key'] ?? null,
+            'caption' => isset($validated['caption']) ? trim($validated['caption']) : null,
+            'original_name' => $upload->getClientOriginalName(),
+            'storage_path' => $path,
+            'mime_type' => $upload->getMimeType(),
+            'file_size' => $upload->getSize(),
+            'uploaded_by' => $user->id,
+        ]);
+
+        app(AuditLogService::class)->log(
+            'loan.background_check_document_uploaded',
+            'Background check evidence document uploaded.',
+            'loan',
+            $loan,
+            $user,
+            ['document_id' => $document->id, 'original_name' => $document->original_name]
+        );
+
+        return response()->json([
+            'message' => 'Background check document uploaded.',
+            'document' => $this->serializeBackgroundCheckDocument($loan, $document->load('uploadedBy.personalData')),
+        ], 201);
+    }
+
+    public function downloadBackgroundCheckDocument(Request $request, Loan $loan, LoanBackgroundCheckDocument $document): StreamedResponse|Response
+    {
+        Gate::authorize('viewBackgroundCheck', $loan);
+        abort_unless((int) $document->loan_id === (int) $loan->id, 404);
+
+        $disposition = $request->query('disposition', 'inline');
+        $asAttachment = $disposition === 'attachment' || $request->boolean('download');
+
+        if (Storage::disk('local')->exists($document->storage_path)) {
+            return $asAttachment
+                ? Storage::disk('local')->download($document->storage_path, $document->original_name)
+                : Storage::disk('local')->response($document->storage_path, $document->original_name);
+        }
+
+        abort(404, 'Background check document file not found.');
+    }
+
+    public function deleteBackgroundCheckDocument(Loan $loan, LoanBackgroundCheckDocument $document): JsonResponse
+    {
+        $user = Auth::user();
+        Gate::authorize('editBackgroundCheck', $loan);
+        abort_unless((int) $document->loan_id === (int) $loan->id, 404);
+        abort_unless($loan->loan_status === 'pending', 422, 'Background check documents cannot be removed after a loan decision.');
+        $this->assertCanEditAssignedLoan($loan, $user);
+
+        $check = $loan->backgroundCheck()->first();
+        abort_if($check && $check->isLocked(), 409, 'This background check is locked after final decision.');
+
+        if (Storage::disk('local')->exists($document->storage_path)) {
+            Storage::disk('local')->delete($document->storage_path);
+        }
+
+        $docId = $document->id;
+        $docName = $document->original_name;
+        $document->delete();
+
+        app(AuditLogService::class)->log(
+            'loan.background_check_document_deleted',
+            'Background check evidence document removed.',
+            'loan',
+            $loan,
+            $user,
+            ['document_id' => $docId, 'original_name' => $docName]
+        );
+
+        return response()->json(['message' => 'Background check document removed.']);
+    }
+
     public function review(Request $request, Loan $loan): JsonResponse
     {
         $user = Auth::user();
@@ -734,36 +1064,128 @@ class LoanController extends Controller
 
         switch ($action) {
             case 'start_review':
-                $loan->update(['review_status' => 'under_review', 'reviewed_by' => $user->id, 'reviewed_at' => now()]);
-                app(NotificationService::class)->notifyLoanUnderReview($loan);
+                abort_unless(
+                    $user->can('loans.review') || $user->can('loans.update'),
+                    403,
+                    'You do not have permission to review loan applications.'
+                );
+                abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be reviewed.');
+                abort_if(
+                    $loan->assigned_loan_officer_id !== null
+                    && (int) $loan->assigned_loan_officer_id !== (int) $user->id
+                    && ! $user->can('loans.assign'),
+                    409,
+                    'This loan is already assigned to another loan officer.'
+                );
+
+                $wasUnderReview = $loan->review_status === 'under_review';
+                $loan->update([
+                    'review_status' => 'under_review',
+                    'reviewed_by' => $user->id,
+                    'reviewed_at' => now(),
+                    'assigned_loan_officer_id' => $loan->assigned_loan_officer_id ?? $user->id,
+                    'assigned_at' => $loan->assigned_at ?? now(),
+                ]);
+
+                if (! $loan->backgroundCheck()->exists()) {
+                    $hasCoMakers = $loan->groupMembers()->exists();
+                    $loan->backgroundCheck()->create([
+                        'conducted_by' => $loan->assigned_loan_officer_id ?? $user->id,
+                        'checklist' => LoanBackgroundCheckCatalog::defaultChecklist($hasCoMakers),
+                        'recommendation' => 'pending',
+                    ]);
+                }
+
+                if (! $wasUnderReview) {
+                    app(NotificationService::class)->notifyLoanUnderReview($loan);
+                }
                 break;
 
             case 'endorse':
-                $chairmanAutoApproves = $user->hasRole('chairman') && $user->can('loans.approve');
-                if ($chairmanAutoApproves) {
-                    Gate::authorize('finalApprove', $loan);
+                abort_unless(
+                    $user->can('loans.review') || $user->can('loans.update'),
+                    403,
+                    'You do not have permission to mark loans for approval.'
+                );
+                abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be marked for approval.');
+                abort_unless($loan->review_status === 'under_review', 422, 'Loan review must be started before marking for approval.');
+                $this->assertCanEditAssignedLoan($loan, $user);
+
+                if ($request->has('checklist')) {
+                    $this->persistBackgroundCheck($request, $loan, $user);
                 }
-                $loan->update(['review_status' => 'endorsed_for_approval', 'reviewed_by' => $user->id, 'reviewed_at' => now()]);
+
+                $backgroundCheck = $loan->backgroundCheck()->first();
+                if (! $backgroundCheck) {
+                    return response()->json([
+                        'message' => 'Complete the background check checklist before marking this loan for approval.',
+                    ], 422);
+                }
+
+                abort_if($backgroundCheck->isLocked(), 409, 'This background check is locked after final decision.');
+
+                $hasCoMakers = $loan->groupMembers()->exists();
+                $blockers = LoanBackgroundCheckCatalog::endorsementBlockers(
+                    $backgroundCheck->checklist ?? [],
+                    $backgroundCheck->recommendation,
+                    $backgroundCheck->conditions,
+                    $hasCoMakers
+                );
+
+                if ($blockers !== []) {
+                    return response()->json([
+                        'message' => $blockers[0],
+                        'errors' => ['background_check' => $blockers],
+                    ], 422);
+                }
+
+                $loan->loadMissing('product');
+                if ($loan->product?->requires_interview && $loan->interview_status !== 'completed' && ! $backgroundCheck->interview_conducted) {
+                    return response()->json([
+                        'message' => 'Applicant interview must be completed before marking for approval.',
+                    ], 422);
+                }
+
+                $backgroundCheck->update([
+                    'completed_at' => now(),
+                    'conducted_by' => $user->id,
+                ]);
+
+                $loan->update([
+                    'review_status' => 'endorsed_for_approval',
+                    'reviewed_by' => $user->id,
+                    'reviewed_at' => now(),
+                    'review_notes' => $validated['notes'] ?? $backgroundCheck->summary_notes ?? $loan->review_notes,
+                ]);
+
                 app(NotificationService::class)->notifyLoanEndorsedForApproval($loan);
-                if ($chairmanAutoApproves) {
-                    $loan->update([
-                        'loan_status' => 'approved',
-                        'approved_by' => $user->id,
-                        'approved_at' => now(),
-                        'due_date' => null,
-                    ]);
-                    app(NotificationService::class)->notifyLoanApproved($loan);
-                    app(AuditLogService::class)->log(
-                        'loan.approved',
-                        'Loan endorsed and directly approved by chairman.',
-                        'loan',
-                        $loan,
-                        $user
-                    );
-                }
+                app(NotificationService::class)->notifyManagersLoanForApproval($loan);
                 break;
 
             case 'reject':
+                abort_unless(
+                    $user->can('loans.reject') || $user->can('loans.review') || $user->can('loans.update') || $user->can('loans.approve'),
+                    403,
+                    'You do not have permission to reject loan applications.'
+                );
+                abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be rejected.');
+                abort_if(
+                    $loan->assigned_loan_officer_id !== null
+                    && (int) $loan->assigned_loan_officer_id !== (int) $user->id
+                    && ! $user->can('loans.assign')
+                    && ! $user->can('loans.approve'),
+                    409,
+                    'This loan is assigned to another loan officer.'
+                );
+
+                $rejectionNotes = trim((string) ($validated['notes'] ?? ''));
+                if (mb_strlen($rejectionNotes) < 10) {
+                    return response()->json([
+                        'message' => 'A rejection reason of at least 10 characters is required.',
+                        'errors' => ['notes' => ['Rejection reason must be at least 10 characters.']],
+                    ], 422);
+                }
+
                 // A review rejection is terminal for the application: move the
                 // loan out of 'pending' so it stops counting as an open
                 // application (review queue, eligibility checks, status pills).
@@ -772,35 +1194,103 @@ class LoanController extends Controller
                     'review_status' => 'review_rejected',
                     'reviewed_by' => $user->id,
                     'reviewed_at' => now(),
-                    'review_notes' => $validated['notes'] ?? null,
+                    'review_notes' => $rejectionNotes,
                 ]);
-                app(NotificationService::class)->notifyLoanReviewRejected($loan, $validated['notes'] ?? null);
+
+                if ($backgroundCheck = $loan->backgroundCheck()->first()) {
+                    $backgroundCheck->update([
+                        'completed_at' => $backgroundCheck->completed_at ?? now(),
+                        'locked_at' => $backgroundCheck->locked_at ?? now(),
+                        'recommendation' => $backgroundCheck->recommendation === 'pending'
+                            ? 'not_recommended'
+                            : $backgroundCheck->recommendation,
+                    ]);
+                }
+
+                app(NotificationService::class)->notifyLoanReviewRejected($loan, $rejectionNotes);
                 break;
 
             case 'interview_complete':
-                $loan->update([
+                abort_unless(
+                    $user->can('loans.review') || $user->can('loans.update'),
+                    403,
+                    'You do not have permission to record loan interviews.'
+                );
+                abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be updated.');
+                $this->assertCanEditAssignedLoan($loan, $user);
+
+                $loanUpdate = [
                     'interview_status' => 'completed',
-                    'interview_notes' => $validated['notes'] ?? null,
+                    'interview_officer_id' => $user->id,
+                    'interview_notes' => $validated['notes'] ?? $loan->interview_notes,
                     'reviewed_by' => $user->id,
                     'reviewed_at' => now(),
-                ]);
+                ];
                 if ($validated['interview_schedule'] ?? null) {
-                    $loan->update(['interview_schedule' => $validated['interview_schedule']]);
+                    $loanUpdate['interview_schedule'] = $validated['interview_schedule'];
                 }
+                $loan->update($loanUpdate);
+
+                $hasCoMakers = $loan->groupMembers()->exists();
+                $backgroundCheck = $loan->backgroundCheck()->first();
+                if (! $backgroundCheck) {
+                    $checklist = LoanBackgroundCheckCatalog::defaultChecklist($hasCoMakers);
+                    foreach ($checklist as &$item) {
+                        if ($item['key'] === 'interview_conducted') {
+                            $item['status'] = 'verified';
+                        }
+                    }
+                    unset($item);
+
+                    $loan->backgroundCheck()->create([
+                        'conducted_by' => $user->id,
+                        'checklist' => $checklist,
+                        'interview_conducted' => true,
+                        'interview_date' => now(),
+                        'interview_notes' => $validated['notes'] ?? null,
+                        'recommendation' => 'pending',
+                    ]);
+                } elseif (! $backgroundCheck->isLocked()) {
+                    $checklist = LoanBackgroundCheckCatalog::hydrateChecklist($backgroundCheck->checklist, $hasCoMakers);
+                    foreach ($checklist as &$item) {
+                        if ($item['key'] === 'interview_conducted' && $item['status'] === 'pending') {
+                            $item['status'] = 'verified';
+                        }
+                    }
+                    unset($item);
+
+                    $backgroundCheck->update([
+                        'checklist' => $checklist,
+                        'interview_conducted' => true,
+                        'interview_date' => $backgroundCheck->interview_date ?? now(),
+                        'interview_notes' => $validated['notes'] ?? $backgroundCheck->interview_notes,
+                    ]);
+                }
+
                 app(NotificationService::class)->notifyLoanInterviewCompleted($loan);
                 break;
 
             case 'approve':
                 Gate::authorize('finalApprove', $loan);
+                abort_unless($loan->loan_status === 'pending', 422, 'Only pending loan applications can be approved.');
                 if ($loan->review_status !== 'endorsed_for_approval') {
                     return response()->json(['message' => 'Loan must be endorsed before it can be approved.'], 422);
                 }
+
                 $loan->update([
                     'loan_status' => 'approved',
                     'approved_by' => $user->id,
                     'approved_at' => now(),
                     'due_date' => null,
                 ]);
+
+                if ($backgroundCheck = $loan->backgroundCheck()->first()) {
+                    $backgroundCheck->update([
+                        'completed_at' => $backgroundCheck->completed_at ?? now(),
+                        'locked_at' => $backgroundCheck->locked_at ?? now(),
+                    ]);
+                }
+
                 app(NotificationService::class)->notifyLoanApproved($loan);
                 break;
 
@@ -809,19 +1299,216 @@ class LoanController extends Controller
                 if ($loan->review_status !== 'endorsed_for_approval') {
                     return response()->json(['message' => 'Only endorsed loans can be returned for review.'], 422);
                 }
+
                 $loan->update([
                     'review_status' => 'under_review',
                     'review_notes' => $validated['notes'] ?? null,
                     'reviewed_by' => $user->id,
                     'reviewed_at' => now(),
                 ]);
+
+                if (($backgroundCheck = $loan->backgroundCheck()->first()) && ! $backgroundCheck->isLocked()) {
+                    $backgroundCheck->update(['completed_at' => null]);
+                }
+
                 app(NotificationService::class)->notifyLoanReturnedForReview($loan, $validated['notes'] ?? null);
+                app(NotificationService::class)->notifyLoanReturnedToOfficer($loan, $validated['notes'] ?? null);
                 break;
         }
 
         app(AuditLogService::class)->log('loan.review', "Loan review action: {$action}", 'loan', $loan, $user);
 
-        return response()->json(['message' => "Loan review action '{$action}' processed.", 'data' => $loan]);
+        return response()->json(['message' => "Loan review action '{$action}' processed.", 'data' => $loan->fresh()]);
+    }
+
+    private function assertCanEditAssignedLoan(Loan $loan, User $actor): void
+    {
+        if (
+            $loan->assigned_loan_officer_id !== null
+            && (int) $loan->assigned_loan_officer_id !== (int) $actor->id
+            && ! $actor->can('loans.assign')
+        ) {
+            abort(409, 'This loan is assigned to another loan officer.');
+        }
+    }
+
+    private function persistBackgroundCheck(Request $request, Loan $loan, User $actor): LoanBackgroundCheck
+    {
+        $validated = $request->validate([
+            'checklist' => 'required|array',
+            'checklist.*.key' => 'required|string',
+            'checklist.*.status' => 'required|in:pending,verified,failed,not_applicable',
+            'checklist.*.remarks' => 'nullable|string|max:500',
+            'interview_conducted' => 'nullable|boolean',
+            'interview_date' => 'nullable|date',
+            'interview_notes' => 'nullable|string|max:2000',
+            'residence_verified_at' => 'nullable|date',
+            'recommendation' => 'nullable|in:pending,recommended,recommended_with_conditions,not_recommended',
+            'conditions' => 'nullable|string|max:2000',
+            'summary_notes' => 'nullable|string|max:2000',
+        ]);
+
+        return DB::transaction(function () use ($loan, $actor, $validated) {
+            $lockedLoan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            $existing = $lockedLoan->backgroundCheck()->lockForUpdate()->first();
+            abort_if($existing && $existing->isLocked(), 409, 'This background check is locked after final decision.');
+
+            $hasCoMakers = $lockedLoan->groupMembers()->exists();
+            $checklist = LoanBackgroundCheckCatalog::normalizeChecklist($validated['checklist'], $hasCoMakers);
+
+            $explicitInterview = array_key_exists('interview_conducted', $validated)
+                ? (bool) $validated['interview_conducted']
+                : null;
+
+            $interviewItemStatus = collect($checklist)->firstWhere('key', 'interview_conducted')['status'] ?? 'pending';
+            if ($explicitInterview === true && $interviewItemStatus === 'pending') {
+                foreach ($checklist as &$item) {
+                    if ($item['key'] === 'interview_conducted') {
+                        $item['status'] = 'verified';
+                    }
+                }
+                unset($item);
+                $interviewItemStatus = 'verified';
+            }
+
+            $interviewConducted = $explicitInterview ?? ($interviewItemStatus === 'verified');
+            if ($interviewItemStatus === 'verified') {
+                $interviewConducted = true;
+            }
+
+            $addressItemStatus = collect($checklist)->firstWhere('key', 'declared_address_verified')['status'] ?? 'pending';
+            $residenceVerifiedAt = $addressItemStatus === 'verified'
+                ? ($validated['residence_verified_at'] ?? $existing?->residence_verified_at ?? now())
+                : null;
+
+            $interviewDate = $interviewConducted
+                ? ($validated['interview_date'] ?? $existing?->interview_date ?? now())
+                : ($validated['interview_date'] ?? $existing?->interview_date);
+
+            $interviewNotes = array_key_exists('interview_notes', $validated)
+                ? ($validated['interview_notes'] !== null ? trim($validated['interview_notes']) : null)
+                : $existing?->interview_notes;
+
+            $recommendation = $validated['recommendation'] ?? $existing?->recommendation ?? 'pending';
+            $conditions = array_key_exists('conditions', $validated)
+                ? ($validated['conditions'] !== null ? trim($validated['conditions']) : null)
+                : $existing?->conditions;
+            $summaryNotes = array_key_exists('summary_notes', $validated)
+                ? ($validated['summary_notes'] !== null ? trim($validated['summary_notes']) : null)
+                : $existing?->summary_notes;
+
+            $payload = [
+                'conducted_by' => $actor->id,
+                'checklist' => $checklist,
+                'interview_conducted' => $interviewConducted,
+                'interview_date' => $interviewDate,
+                'interview_notes' => $interviewNotes,
+                'residence_verified_at' => $residenceVerifiedAt,
+                'recommendation' => $recommendation,
+                'conditions' => $conditions,
+                'summary_notes' => $summaryNotes,
+            ];
+
+            if ($existing) {
+                $existing->update($payload);
+                $check = $existing->fresh();
+            } else {
+                $check = $lockedLoan->backgroundCheck()->create($payload);
+            }
+
+            $loanUpdates = [];
+            if ($lockedLoan->review_status === null) {
+                $loanUpdates['review_status'] = 'under_review';
+                $loanUpdates['reviewed_by'] = $actor->id;
+                $loanUpdates['reviewed_at'] = now();
+                $loanUpdates['assigned_loan_officer_id'] = $lockedLoan->assigned_loan_officer_id ?? $actor->id;
+                $loanUpdates['assigned_at'] = $lockedLoan->assigned_at ?? now();
+            }
+
+            if ($interviewConducted && $lockedLoan->interview_status !== 'completed') {
+                $loanUpdates['interview_status'] = 'completed';
+                $loanUpdates['interview_officer_id'] = $actor->id;
+            }
+            if ($interviewNotes !== null && $interviewNotes !== '') {
+                $loanUpdates['interview_notes'] = $interviewNotes;
+            }
+
+            if ($loanUpdates !== []) {
+                $lockedLoan->update($loanUpdates);
+            }
+
+            return $check;
+        });
+    }
+
+    private function serializeBackgroundCheck(Loan $loan): array
+    {
+        $loan->loadMissing([
+            'backgroundCheck.conductedBy.personalData',
+            'backgroundCheck.documents.uploadedBy.personalData',
+            'groupMembers',
+        ]);
+
+        $hasCoMakers = $loan->groupMembers->isNotEmpty();
+        $bg = $loan->backgroundCheck;
+        $checklist = LoanBackgroundCheckCatalog::hydrateChecklist($bg?->checklist, $hasCoMakers);
+        $summary = LoanBackgroundCheckCatalog::summarize(
+            $checklist,
+            $bg?->recommendation,
+            $bg?->conditions,
+            $hasCoMakers,
+            (bool) $bg?->isLocked()
+        );
+
+        return [
+            'id' => $bg?->id,
+            'loan_id' => $loan->id,
+            'exists' => $bg !== null,
+            'conducted_by' => $bg?->conductedBy ? [
+                'id' => $bg->conducted_by,
+                'name' => $this->displayUserName($bg->conductedBy),
+                'user_number' => $bg->conductedBy->user_number,
+            ] : null,
+            'checklist' => $checklist,
+            'summary' => $summary,
+            'interview_conducted' => (bool) ($bg?->interview_conducted ?? ($loan->interview_status === 'completed')),
+            'interview_date' => $bg?->interview_date?->toISOString(),
+            'interview_notes' => $bg?->interview_notes ?? $loan->interview_notes,
+            'residence_verified_at' => $bg?->residence_verified_at?->toISOString(),
+            'recommendation' => $bg?->recommendation ?? 'pending',
+            'conditions' => $bg?->conditions,
+            'summary_notes' => $bg?->summary_notes,
+            'completed_at' => $bg?->completed_at?->toISOString(),
+            'locked_at' => $bg?->locked_at?->toISOString(),
+            'is_locked' => (bool) $bg?->isLocked(),
+            'documents' => $bg
+                ? $bg->documents->map(fn (LoanBackgroundCheckDocument $doc) => $this->serializeBackgroundCheckDocument($loan, $doc))->values()->all()
+                : [],
+        ];
+    }
+
+    private function serializeBackgroundCheckDocument(Loan $loan, LoanBackgroundCheckDocument $document): array
+    {
+        return [
+            'id' => $document->id,
+            'loan_background_check_id' => $document->loan_background_check_id,
+            'checklist_item_key' => $document->checklist_item_key,
+            'caption' => $document->caption,
+            'original_name' => $document->original_name,
+            'mime_type' => $document->mime_type,
+            'file_size' => $document->file_size,
+            'uploaded_by' => $document->uploadedBy ? $this->displayUserName($document->uploadedBy) : null,
+            'uploaded_at' => $document->created_at?->toISOString(),
+            'url' => route('loans.background-check.documents.download', ['loan' => $loan->id, 'document' => $document->id], false),
+        ];
+    }
+
+    private function displayUserName(User $user): string
+    {
+        $user->loadMissing('personalData');
+        $name = trim(($user->personalData?->first_name ?? '').' '.($user->personalData?->last_name ?? ''));
+
+        return $name !== '' ? $name : ($user->user_number ?: $user->email ?: "Officer #{$user->id}");
     }
 
     public function uploadDocument(Request $request, Loan $loan): JsonResponse

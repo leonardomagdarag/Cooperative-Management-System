@@ -54,17 +54,6 @@ class LoanPolicy
             return false;
         }
 
-        // If the loan is already disbursed, let the controller handle it with a 409 Conflict.
-        if ($loan->disbursed_at !== null) {
-            return true;
-        }
-
-        // Maker-checker segregation: The officer who gave final approval cannot disburse the loan
-        // (admin bypasses for administrative/testing purposes).
-        if ($loan->approved_by !== null && (int) $loan->approved_by === (int) $user->id && ! $user->hasRole('admin')) {
-            return false;
-        }
-
         return true;
     }
 
@@ -88,17 +77,38 @@ class LoanPolicy
     {
         return BranchScope::canAccessBranch($user, $loan->branch_id)
             && $this->isOfficerUser($user)
-            && $user->can('loans.update');
+            && ($user->can('loans.review') || $user->can('loans.update') || $user->can('loans.approve'));
+    }
+
+    public function assign(User $user, Loan $loan): bool
+    {
+        return BranchScope::canAccessBranch($user, $loan->branch_id)
+            && $this->isOfficerUser($user)
+            && $user->can('loans.assign');
+    }
+
+    public function viewBackgroundCheck(User $user, Loan $loan): bool
+    {
+        return BranchScope::canAccessBranch($user, $loan->branch_id)
+            && $this->isOfficerUser($user)
+            && (int) $loan->user_id !== (int) $user->id
+            && ($user->can('loans.view') || $user->can('loans.review') || $user->can('loans.approve'));
+    }
+
+    public function editBackgroundCheck(User $user, Loan $loan): bool
+    {
+        return BranchScope::canAccessBranch($user, $loan->branch_id)
+            && $this->isOfficerUser($user)
+            && (int) $loan->user_id !== (int) $user->id
+            && ($user->can('loans.review') || $user->can('loans.update'));
     }
 
     /**
-     * Final approval is separated from the applicant and encoder. A chairman
-     * may approve their own endorsement; their endorsement action completes
-     * both steps in one request.
+     * Final approval is separated from the applicant and encoder.
      */
     public function finalApprove(User $user, Loan $loan): bool
     {
-        if (! BranchScope::canAccessBranch($user, $loan->branch_id) || ! $user->can('loans.approve')) {
+        if (! BranchScope::canAccessBranch($user, $loan->branch_id) || ! $this->isOfficerUser($user) || ! $user->can('loans.approve')) {
             return false;
         }
 

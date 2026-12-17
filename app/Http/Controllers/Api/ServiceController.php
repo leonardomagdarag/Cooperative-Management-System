@@ -10,6 +10,7 @@ use App\Models\SystemSetting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\CollectionRunService;
 use App\Services\LoanPaymentAllocationService;
 use App\Services\NotificationService;
 use App\Services\SecurityOtpService;
@@ -73,7 +74,7 @@ class ServiceController extends Controller
         $isAdmin = $user->hasRole('admin');
         $isTreasurer = ! $isAdmin && $this->canApprove($user);
         $canManage = $isAdmin || $this->isOfficer($user);
-        $isLoanReview = $user->can('loans.update');
+        $isLoanReview = $user->can('loans.review') || $user->can('loans.update') || $user->can('loans.approve');
 
         $allowedApprovalTypes = [];
         if ($user->can('transactions.approve')) {
@@ -558,6 +559,10 @@ class ServiceController extends Controller
             return $transaction;
         });
 
+        if ($status === 'completed' && $transaction->loan) {
+            app(CollectionRunService::class)->notifyOpenRunOfficersOfExternalPayment($transaction->loan, (float) $transaction->amount);
+        }
+
         return response()->json([
             'message' => $status === 'completed' ? 'Counter loan payment recorded.' : 'Payment submitted for manager or chairman approval.',
             'data' => $transaction,
@@ -675,6 +680,7 @@ class ServiceController extends Controller
         });
 
         if ($validated['action'] === 'approve' && $transaction->transaction_type === 'loan_payment' && $transaction->loan) {
+            app(CollectionRunService::class)->notifyOpenRunOfficersOfExternalPayment($transaction->loan, (float) $transaction->amount);
         }
 
         $this->notifyTransactionDecision($transaction->fresh(), $validated['action'], $validated['reason'] ?? null);

@@ -33,8 +33,8 @@ class TransactionSeeder extends Seeder
     /** Counter staff: the officer who books counter transactions. */
     private const TELLER = 'USR000004';
 
-    /** The accountant records loan disbursements and payments. */
-    private const LOAN_OFFICER = 'USR000004';
+    /** Loan officer, who records loan-related transactions. */
+    private const LOAN_OFFICER = 'USR000005';
 
     public function run(): void
     {

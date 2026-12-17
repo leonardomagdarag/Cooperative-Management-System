@@ -12,9 +12,10 @@ import { validate, loanEncodeSchema, loanEditSchema, type FieldErrors } from '..
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Pagination from '../../components/ui/Pagination';
 import LoanDetailsModal, { type LoanDetails } from '../../components/loans/LoanDetailsModal';
+import type { LoanBackgroundCheckData } from '../../components/loans/BackgroundCheckReport';
 import CoMakerPicker from '../../components/loans/CoMakerPicker';
 import type { CoMaker } from '../../components/loans/CoMakerList';
-import { formatPeso } from '../../lib/format';
+import { formatPeso, todayDateInput } from '../../lib/format';
 import DateRangeFilter from '../../components/ui/DateRangeFilter';
 
 interface OfficerLoanDetails extends Omit<LoanDetails, 'approved_by'> {
@@ -22,6 +23,10 @@ interface OfficerLoanDetails extends Omit<LoanDetails, 'approved_by'> {
     loan_product?: string | null;
     approved_by?: { name: string } | null;
     reviewed_by?: { name: string } | null;
+    assigned_loan_officer?: { id: number; name: string; user_number?: string | null } | null;
+    review_status?: string | null;
+    review_status_label?: string | null;
+    background_check?: LoanBackgroundCheckData | null;
     next_approver?: string | null;
 }
 
@@ -48,7 +53,7 @@ export default function LoansPage() {
     const [editingLoan, setEditingLoan] = useState<any>(null);
     const [editForm, setEditForm] = useState({ loan_type: 'business', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', due_date: '' });
     const [editCoMakers, setEditCoMakers] = useState<CoMaker[]>([]);
-    const defaultEncodeForm = () => ({ user_id: '', loan_product: 'business', loan_type: 'business', loan_status: 'pending', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', applied_at: new Date().toISOString().split('T')[0], branch_id: '' as number | '' });
+    const defaultEncodeForm = () => ({ user_id: '', loan_product: 'business', loan_type: 'business', loan_status: 'pending', loan_amount: '', interest_rate: '3', term_months: '12', payment_frequency: 'monthly', applied_at: todayDateInput(), branch_id: '' as number | '' });
     const [encodeForm, setEncodeForm] = useState(defaultEncodeForm);
     const [memberSearch, setMemberSearch] = useState('');
     const [coMakers, setCoMakers] = useState<CoMaker[]>([]);
@@ -302,6 +307,18 @@ export default function LoansPage() {
                                         <td className="p-4">
                                             <span className={`px-2.5 py-0.5 text-xs font-medium rounded ${getStatusColor(l.loan_status)}`}>{getStatusLabel(l.loan_status)}</span>
                                             {awaitingDisbursement && <div className="mt-1 text-xs font-medium text-emerald-800">Awaiting disbursement</div>}
+                                            {l.loan_status === 'pending' && l.review_status_label && (
+                                                <div className="mt-1 text-xs font-medium text-slate-700">{l.review_status_label}</div>
+                                            )}
+                                            {l.loan_status === 'pending' && l.assigned_loan_officer?.name && (
+                                                <div className="text-[11px] text-slate-500">Officer: {l.assigned_loan_officer.name}</div>
+                                            )}
+                                            {l.loan_status === 'pending' && l.background_check_summary && (l.review_status !== null || l.background_check_summary.verified_count > 0 || l.background_check_summary.failed_count > 0) && (
+                                                <div className="text-[11px] font-medium text-indigo-700">
+                                                    CI: {l.background_check_summary.verified_count}/{l.background_check_summary.total_required}
+                                                    {l.background_check_summary.failed_count > 0 ? ` (${l.background_check_summary.failed_count} failed)` : ''}
+                                                </div>
+                                            )}
                                         </td>
                                         {overdueToday && <td className="p-4 text-sm font-semibold text-amber-800">₱{Number(l.amount_due ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<div className="text-xs font-normal text-gray-500">{l.days_overdue === 0 ? 'Due today' : `${l.days_overdue} day(s) overdue`}</div></td>}
                                         {canAssignBranch && <td className="p-4 truncate" title={l.branch_name}><BranchBadge name={l.branch_name} /></td>}
@@ -312,11 +329,10 @@ export default function LoansPage() {
                                                     <i className="fas fa-eye" aria-hidden="true"></i>
                                                 </button>
                                                 {canDisburse && l.loan_status === 'approved' && (
-                                                    <button 
-                                                        disabled={Boolean(l.approved_by && Number(l.approved_by) === Number(user?.id) && !user?.roles?.includes('admin'))}
-                                                        onClick={() => { setDisbursementLoan(l); setDisbursementDestination('cash'); }} 
-                                                        className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" 
-                                                        title={l.approved_by && Number(l.approved_by) === Number(user?.id) && !user?.roles?.includes('admin') ? 'Separation of duties: Cannot disburse a loan you approved' : 'Disburse'}
+                                                    <button
+                                                        onClick={() => { disburseMutation.reset(); setDisbursementLoan(l); setDisbursementDestination('cash'); }}
+                                                        className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                                        title="Disburse"
                                                         aria-label={`Disburse loan ${l.loan_number}`}>
                                                         <i className="fas fa-money-bill-wave" aria-hidden="true"></i>
                                                     </button>
@@ -387,6 +403,7 @@ export default function LoansPage() {
                     loadFailed={loanDetailFailed}
                     borrowerName={detail?.borrower?.name}
                     borrowerNumber={detail?.borrower?.user_number}
+                    assignedOfficerName={detail?.assigned_loan_officer?.name}
                     reviewerName={detail?.reviewed_by?.name}
                     nextApprover={detail?.next_approver ?? undefined}
                     onUpload={canUploadDocument ? file => uploadDocMutation.mutate({ loanId: selectedLoanId, file }) : undefined}
@@ -535,6 +552,11 @@ export default function LoansPage() {
                                 <span><span className="block text-sm font-semibold text-gray-900">Credit to savings</span><span className="mt-1 block text-xs text-gray-600">Post the loan proceeds to the borrower’s savings ledger.</span></span>
                             </label>
                             <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Confirm the selected delivery method only after the disbursement has been completed.</p>
+                            {disburseMutation.isError && (
+                                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                                    {(disburseMutation.error as any)?.response?.data?.message || 'Disbursement failed'}
+                                </p>
+                            )}
                         </div>
                         <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
                             <button type="button" disabled={disburseMutation.isPending} onClick={() => setDisbursementLoan(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-white disabled:opacity-50">Cancel</button>

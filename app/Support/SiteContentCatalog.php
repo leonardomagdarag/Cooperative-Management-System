@@ -621,7 +621,7 @@ class SiteContentCatalog
                 'address' => 'Sunlife Learning Center, Site 3, Brgy Sto Tomas, Calauan, Laguna, Philippines',
                 'phone' => '09876543210 / 09123456789',
                 'email' => 'settlerscoop@email.com',
-                'office_hours' => 'Mon - Fri: 8:00 AM - 5:00 PM <br> Sat: 8:00 AM - 12:00 PM',
+                'office_hours' => "Mon - Fri: 8:00 AM - 5:00 PM\nSat: 8:00 AM - 12:00 PM",
                 'map_embed' => 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15473.5517532458!2d121.34772396353148!3d14.172041997611268!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33bd5ecbd56244b1%3A0xd9004ec1d8317075!2sSite%203%20Southville%207%2C%20Calauan%2C%20Laguna!5e0!3m2!1sen!2sph!4v1768522137639!5m2!1sen!2sph',
             ],
             'policies' => [

@@ -9,6 +9,8 @@ import HelpTip from '../../components/ui/HelpTip';
 import { useLanguage } from '../../contexts/LanguageContext';
 import CoMakerPicker from '../../components/loans/CoMakerPicker';
 import CoMakerList, { type CoMaker } from '../../components/loans/CoMakerList';
+import ReasonSelector from '../../components/ui/ReasonSelector';
+import { LOAN_APPLICATION_PURPOSES } from '../../lib/reasonOptions';
 
 const peso = (n: number | string) => `₱${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -39,11 +41,13 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
     const { t } = useLanguage();
     const { user } = useAuth();
     const [step, setStep] = useState(1);
+    const [submittedLoan, setSubmittedLoan] = useState<any>(null);
     const [form, setForm] = useState({
         loan_product_code: '', amount: '', term_months: '', payment_frequency: 'monthly', purpose: '', interview_schedule: '',
     });
     const [coMakers, setCoMakers] = useState<CoMaker[]>([]);
     const [errors, setErrors] = useState<FieldErrors>({});
+    const [otherPurposeIncomplete, setOtherPurposeIncomplete] = useState(false);
     const { addToast } = useToast();
 
     const borrowerId = Number(selectedMember?.id ?? user?.id ?? 0);
@@ -120,6 +124,8 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
         const errs: FieldErrors = {};
         if (!form.purpose?.trim()) {
             errs.purpose = t('Purpose is required');
+        } else if (otherPurposeIncomplete) {
+            errs.purpose = t('Please specify your other loan purpose');
         } else if (form.purpose.trim().length < 10) {
             errs.purpose = t('Purpose must be at least 10 characters');
         }
@@ -155,7 +161,12 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
             co_makers: coMakers.map(cm => cm.id),
             ...(selectedMember ? { user_id: selectedMember.id } : {}),
         }),
-        onSuccess: () => { addToast(t('Loan application submitted'), 'success'); onComplete(); },
+        onSuccess: (res: any) => {
+            setSubmittedLoan(res.data?.data ?? null);
+            onDirtyChange?.(false);
+            addToast(t('Loan application submitted'), 'success');
+            setStep(5);
+        },
         onError: (err: any) => addToast(t(err.response?.data?.message || 'Failed'), 'error'),
     });
 
@@ -165,17 +176,17 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
         <ServiceModal
             gradient="from-purple-500 to-pink-600"
             title="Apply for Loan"
-            subtitle={`Step ${step} of 4`}
+            subtitle={step === 5 ? t('Confirmation') : `Step ${step} of 4`}
             subtitleClassName="text-purple-100 text-sm mt-1"
             maxWidth="max-w-4xl"
-            onClose={onRequestClose}
-            stepIndicator={
+            onClose={step === 5 ? onComplete : onRequestClose}
+            stepIndicator={step <= 4 ? (
                 <div className="mt-4 flex gap-2">
                     {[1, 2, 3, 4].map(i => (
                         <div key={i} className={`flex-1 h-2 rounded-full ${step >= i ? 'bg-white' : 'bg-purple-300'}`} />
                     ))}
                 </div>
-            }
+            ) : undefined}
         >
             <div className="p-6">
                 {step === 1 && (
@@ -286,7 +297,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                         {needsInterview && (
                             <div className="border-t pt-6">
                                 <h5 className="font-bold text-gray-900 mb-2">Business Verification</h5>
-                                <p className="text-sm text-gray-600 mb-4">{t('Schedule an interview with cooperative staff for business verification.')}</p>
+                                <p className="text-sm text-gray-600 mb-4">{t('Schedule an interview with a loan officer for business verification.')}</p>
 
                                 {employment ? (
                                     <div className="bg-blue-50 p-4 rounded-lg mb-4">
@@ -336,18 +347,23 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                     <div className="space-y-6">
                     <h4 className="text-xl font-bold text-gray-900">{t('Loan Purpose')}</h4>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Purpose of Loan *</label>
-                            <textarea
-                                rows={4}
-                                value={form.purpose}
-                                onChange={e => setForm(f => ({ ...f, purpose: e.target.value }))}
-                                placeholder={t('Describe how you will use the loan...')}
-                                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 ${errors.purpose ? 'border-red-400' : 'border-gray-300'}`}
-                            />
-                            <p className="text-xs text-gray-700 mt-1">Minimum 10 characters</p>
-                            {errors.purpose && <span className="text-red-500 text-xs">{errors.purpose}</span>}
-                        </div>
+                        <ReasonSelector
+                            label="Purpose of Loan"
+                            required
+                            options={LOAN_APPLICATION_PURPOSES}
+                            value={form.purpose}
+                            onChange={val => {
+                                setForm(f => ({ ...f, purpose: val }));
+                                if (errors.purpose) setErrors(prev => ({ ...prev, purpose: '' }));
+                            }}
+                            onOtherIncompleteChange={setOtherPurposeIncomplete}
+                            error={errors.purpose}
+                            otherPlaceholder={t('Describe how you will use the loan...')}
+                            maxLength={500}
+                            minLength={10}
+                            rows={3}
+                            accent="purple"
+                        />
 
                         <div className="flex gap-3 pt-4">
                             <button type="button" onClick={() => setStep(2)} className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">
@@ -410,7 +426,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                                 <strong>Important:</strong>{' '}
                                 {t(needsInterview
                                     ? 'After submission, you must attend the scheduled interview. Your application will be reviewed after the interview is completed.'
-                                    : 'After submission, your application will be reviewed by cooperative staff based on your member profile and account standing.')}
+                                    : 'After submission, your application will be reviewed by loan officers based on your member profile and account standing.')}
                             </p>
                         </div>
 
@@ -422,6 +438,39 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                                 {submitMutation.isPending ? 'Submitting...' : 'Submit Application'}
                             </button>
                         </div>
+                    </div>
+                )}
+
+                {step === 5 && (
+                    <div className="text-center space-y-6">
+                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                            <i className="fas fa-check text-3xl"></i>
+                        </div>
+                        <div>
+                            <h4 className="text-2xl font-bold text-gray-900">{t('Loan Application Submitted')}</h4>
+                            <p className="text-gray-600 mt-1">{t('Your loan application has been received and queued for review.')}</p>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-6 max-w-md mx-auto text-left space-y-3">
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Loan Reference:')}</span>
+                                <span className="font-semibold font-mono">{submittedLoan?.loan_number || '—'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Loan Type:')}</span>
+                                <span className="font-semibold">{selectedProduct?.name}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Amount:')}</span>
+                                <span className="font-semibold">{peso(submittedLoan?.loan_amount ?? form.amount)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">{t('Status:')}</span>
+                                <span className="font-semibold text-amber-700">{t('PENDING REVIEW')}</span>
+                            </div>
+                        </div>
+                        <button type="button" onClick={onComplete} className="px-6 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700">
+                            {t('Close')}
+                        </button>
                     </div>
                 )}
             </div>
