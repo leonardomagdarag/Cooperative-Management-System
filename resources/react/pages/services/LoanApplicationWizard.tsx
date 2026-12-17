@@ -280,7 +280,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                             {errors.amount && <span className="text-red-500 text-xs">{errors.amount}</span>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Loan Term (Months) *</label>
                                 <input
@@ -459,7 +459,7 @@ export default function LoanApplicationWizard({ onComplete, onRequestClose, sele
                                 <p className="text-sm text-gray-600">Loan Type</p>
                                 <p className="font-semibold text-gray-900">{selectedProduct?.name}</p>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <p className="text-sm text-gray-600">Amount</p>
                                     <p className="font-semibold text-gray-900">{peso(form.amount)}</p>

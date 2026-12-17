@@ -94,8 +94,8 @@ export default function NotificationsPage() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto p-6">
-            <PageHeader className="mb-6" title={t('Notifications')} description={t('Stay on top of your alerts and updates')} icon="fas fa-bell" action={<div className="flex items-center gap-2">
+        <div className="max-w-7xl mx-auto">
+            <PageHeader className="mb-6" title={t('Notifications')} description={t('Stay on top of your alerts and updates')} icon="fas fa-bell" action={<div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={() => markAllMutation.mutate()}
                         className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
@@ -185,7 +185,7 @@ export default function NotificationsPage() {
                                     <i className={`fas ${n.icon || 'fa-bell'} text-sm ${n.is_read ? 'text-gray-400' : 'text-emerald-600'}`}></i>
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <p className="font-medium text-gray-900">{n.title}</p>
                                         {!n.is_read && <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">Unread</span>}
                                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${n.priority === 'high' || n.priority === 'urgent' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
@@ -220,17 +220,17 @@ export default function NotificationsPage() {
             {/* Detail Modal */}
             {selected && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={() => setSelected(null)}>
-                    <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-                        <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-lg font-bold">{selected.title}</h2>
-                                <button onClick={() => setSelected(null)} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors">
+                    <div className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                        <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-5 py-4 sm:px-6 sm:py-5 text-white shrink-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-lg font-bold min-w-0 break-words">{selected.title}</h2>
+                                <button onClick={() => setSelected(null)} className="shrink-0 rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors">
                                     <i className="fas fa-times"></i>
                                 </button>
                             </div>
                         </div>
-                        <div className="p-6">
-                            <p className="text-sm text-gray-500 leading-relaxed">{selected.message}</p>
+                        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+                            <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-wrap">{selected.message}</p>
                             <p className="mt-4 text-xs text-gray-400">{selected.time_ago}</p>
                             <div className="mt-6 flex justify-end border-t border-gray-100 pt-4">
                                 <button

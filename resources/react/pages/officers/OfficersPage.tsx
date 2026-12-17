@@ -82,7 +82,7 @@ export default function OfficersPage() {
 
     return (
         <div>
-            <div className="p-4">
+            <div className="mb-4">
                 <div className="w-full mb-1">
                     <div className="mb-4">
                         <PageHeader title="Officers" description="Manage cooperative officers and their permissions" icon="fas fa-user-tie" />

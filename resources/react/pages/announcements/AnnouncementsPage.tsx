@@ -122,17 +122,17 @@ export default function AnnouncementsPage() {
             {/* View Modal */}
             {viewing && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={() => setViewing(null)}>
-                    <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-                        <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-lg font-bold">{viewing.title}</h2>
-                                <button onClick={() => setViewing(null)} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
+                    <div className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                        <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-5 py-4 sm:px-6 sm:py-5 text-white shrink-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-lg font-bold min-w-0 break-words">{viewing.title}</h2>
+                                <button onClick={() => setViewing(null)} className="shrink-0 rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
                             </div>
                         </div>
-                        <div className="p-6">
+                        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
                             <FallbackImage src={viewing.image_url} alt="" className="mb-4 w-full rounded-lg object-cover" />
                             <div className="prose prose-sm text-gray-600 whitespace-pre-wrap">{viewing.content}</div>
-                            <div className="mt-4 flex items-center gap-4 text-xs text-gray-400">
+                            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-400">
                                 <span>By {viewing.creator_name}</span>
                                 <span>{new Date(viewing.created_at).toLocaleDateString()}</span>
                                 <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100">{viewing.visibility_label}</span>
@@ -237,14 +237,14 @@ function AnnouncementFormModal({ announcement, onClose, onSuccess }: {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={requestCloseGuard}>
-            <div className="w-full max-w-lg max-h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
-                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
+            <div className="w-full max-w-lg max-h-[90vh] max-h-[90dvh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-5 py-4 sm:px-6 sm:py-5 text-white shrink-0">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">{announcement ? 'Edit' : 'New'} Announcement</h2>
                         <button onClick={requestCloseGuard} className="rounded-full p-1 text-white/70 hover:bg-white/20 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
                     </div>
                 </div>
-                <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6">
                     <form id="announcement-form" onSubmit={handleSubmit} className="space-y-4">
                         <div>
                             <label className="mb-1 block text-sm font-medium text-gray-700">Title</label>
@@ -256,7 +256,7 @@ function AnnouncementFormModal({ announcement, onClose, onSuccess }: {
                             <textarea name="content" rows={4} value={content} onChange={e => setContentD(e.target.value)} className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 ${errors.content ? 'border-red-400' : 'border-gray-200'}`} />
                             {errors.content && <p className="mt-1 text-xs text-red-600">{errors.content}</p>}
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700">Type</label>
                                 <select
@@ -291,7 +291,7 @@ function AnnouncementFormModal({ announcement, onClose, onSuccess }: {
                         {selectedType === 'event' && (
                             <div className="space-y-4 rounded-lg border border-purple-200 bg-purple-50 p-4">
                                 <p className="text-sm font-semibold text-purple-800"><i className="fas fa-calendar mr-1"></i> Event Details</p>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className="mb-1 block text-sm font-medium text-gray-700">Event Date</label>
                                         <DatePicker value={eventDate} onChange={setEventDateD} className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 ${errors.event_date ? 'border-red-400' : 'border-gray-200'}`} />

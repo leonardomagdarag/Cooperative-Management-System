@@ -575,7 +575,7 @@ export default function MemberProfileModal({ memberId, onClose, onEdit, canEdit,
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between p-4 space-x-2 border-t border-gray-200 bg-gray-50 shrink-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-t border-gray-200 bg-gray-50 shrink-0">
                         <div className="flex items-center">
                             {m.archived_at ? (
                                 <span className="text-sm text-gray-500"><i className="fas fa-archive mr-1"></i>Archived member</span>
@@ -596,20 +596,20 @@ export default function MemberProfileModal({ memberId, onClose, onEdit, canEdit,
                             )}
                         </div>
 
-                        <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             {m.archived_at && isAdmin && (
                                 <>
                                     <button
                                         onClick={onRestore}
                                         disabled={isRestoring}
-                                        className="inline-flex items-center text-white bg-emerald-600 hover:bg-emerald-700 focus:ring-4 focus:outline-none focus:ring-emerald-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center text-white bg-emerald-600 hover:bg-emerald-700 focus:ring-4 focus:outline-none focus:ring-emerald-300 font-medium rounded-lg text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 text-center transition-colors disabled:opacity-50"
                                     >
                                         <i className="fas fa-undo mr-2"></i>{isRestoring ? 'Restoring...' : 'Restore'}
                                     </button>
                                     <button
                                         onClick={onForceDelete}
                                         disabled={isForceDeleting}
-                                        className="inline-flex items-center text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 text-center transition-colors disabled:opacity-50"
                                     >
                                         <i className="fas fa-trash mr-2"></i>{isForceDeleting ? 'Deleting...' : 'Permanent Delete'}
                                     </button>

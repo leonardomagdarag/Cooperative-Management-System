@@ -301,13 +301,13 @@ export default function ServicesPage() {
                     </div>
 
                     {selectedMember ? (
-                        <div className="flex items-center justify-between p-4 bg-cyan-50 rounded-lg border border-cyan-200">
-                            <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-full bg-cyan-500 flex items-center justify-center text-white font-bold text-lg uppercase">
+                        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-cyan-50 rounded-lg border border-cyan-200">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="w-12 h-12 shrink-0 rounded-full bg-cyan-500 flex items-center justify-center text-white font-bold text-lg uppercase">
                                     {selectedMember.name?.charAt(0) || 'M'}
                                 </div>
-                                <div>
-                                    <p className="font-semibold text-gray-900">{selectedMember.name}</p>
+                                <div className="min-w-0">
+                                    <p className="font-semibold text-gray-900 truncate">{selectedMember.name}</p>
                                     <p className="text-sm text-gray-600">{selectedMember.user_number}</p>
                                 </div>
                             </div>

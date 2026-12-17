@@ -262,10 +262,10 @@ export default function MemberWizardForm({ member, onClose }: { member: any; onC
     const agreementIsImage = agreementFile instanceof File && agreementFile.type.startsWith('image/');
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm overflow-hidden px-4 sm:px-6" onClick={requestCloseGuard}>
-            <div className="relative w-full max-w-5xl h-[90vh] mx-auto flex flex-col overflow-hidden rounded-lg bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm overflow-hidden p-4 sm:px-6" onClick={requestCloseGuard}>
+            <div className="relative w-full max-w-5xl h-[90vh] h-[90dvh] mx-auto flex flex-col overflow-hidden rounded-lg bg-white shadow-xl" onClick={e => e.stopPropagation()}>
                 {/* Header */}
-                <div className="flex items-start justify-between p-6 border-b border-gray-200 rounded-t bg-linear-to-r from-cyan-500 to-emerald-500">
+                <div className="flex items-start justify-between p-4 sm:p-6 border-b border-gray-200 rounded-t bg-linear-to-r from-cyan-500 to-emerald-500">
                     <div>
                         <h3 className="text-2xl font-bold text-white">{isEdit ? 'Edit Member' : 'Add New Member'}</h3>
                         <p className="text-sm text-cyan-50 mt-1">{isEdit ? 'Update member information' : 'Complete all required fields'}</p>
@@ -614,7 +614,7 @@ export default function MemberWizardForm({ member, onClose }: { member: any; onC
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50 rounded-b">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6 border-t border-gray-200 bg-gray-50 rounded-b">
                     <div className="flex gap-2">
                         {step > 0 && (
                             <button type="button" onClick={goBack} className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
@@ -661,7 +661,7 @@ function ReviewSection({ icon, title, rows }: { icon: string; title: string; row
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
                 <i className={icon}></i> {title}
             </h4>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3 bg-white border border-gray-200 rounded-lg p-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3 bg-white border border-gray-200 rounded-lg p-4 text-sm">
                 {rows.map(([label, value]) => (
                     <div key={label}>
                         <p className="text-gray-500 text-xs">{label}</p>

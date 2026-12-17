@@ -159,7 +159,7 @@ export default function OfficerProfileModal({ officer, onClose, onEdit, onManage
                         {activeTab === 'contact' && (
                             <div>
                                 <h5 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b-2 border-cyan-100">Contact Information</h5>
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                                     <InfoField label="Email Address" value={m.contact?.email || m.email} />
                                     <InfoField label="Phone Number" value={m.contact?.phone_no} />
                                     <InfoField label="Facebook" value={m.contact?.facebook} />
@@ -190,22 +190,22 @@ export default function OfficerProfileModal({ officer, onClose, onEdit, onManage
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between p-4 space-x-2 border-t border-gray-200 bg-gray-50 shrink-0">
-                        <div className="flex items-center space-x-2">
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-t border-gray-200 bg-gray-50 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2">
                             {canDelete && onDelete && (
                                 <button
                                     onClick={onDelete}
-                                    className="inline-flex items-center text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors"
+                                    className="inline-flex items-center text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 text-center transition-colors"
                                 >
                                     <i className="fas fa-trash mr-2"></i>Delete Officer
                                 </button>
                             )}
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             {canManagePermissions && onManagePermissions && (
                                 <button
                                     onClick={onManagePermissions}
-                                    className="inline-flex items-center text-white bg-purple-600 hover:bg-purple-700 focus:ring-4 focus:outline-none focus:ring-purple-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors"
+                                    className="inline-flex items-center text-white bg-purple-600 hover:bg-purple-700 focus:ring-4 focus:outline-none focus:ring-purple-300 font-medium rounded-lg text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 text-center transition-colors"
                                 >
                                     <i className="fas fa-user-shield mr-2"></i>Manage Permissions
                                 </button>
@@ -213,14 +213,14 @@ export default function OfficerProfileModal({ officer, onClose, onEdit, onManage
                             {canEdit && onEdit && (
                                 <button
                                     onClick={() => onEdit(m)}
-                                    className="inline-flex items-center text-white bg-cyan-600 hover:bg-cyan-700 focus:ring-4 focus:outline-none focus:ring-cyan-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center transition-colors"
+                                    className="inline-flex items-center text-white bg-cyan-600 hover:bg-cyan-700 focus:ring-4 focus:outline-none focus:ring-cyan-300 font-medium rounded-lg text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 text-center transition-colors"
                                 >
                                     <i className="fas fa-edit mr-2"></i>Edit Officer
                                 </button>
                             )}
                             <button
                                 onClick={onClose}
-                                className="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10 transition-colors"
+                                className="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-4 sm:px-5 py-2 sm:py-2.5 hover:text-gray-900 focus:z-10 transition-colors"
                             >
                                 Close
                             </button>

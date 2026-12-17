@@ -127,8 +127,8 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={requestClose}>
-            <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white">
+            <div className="flex max-h-[90vh] max-h-[90dvh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-4 py-4 sm:px-6 sm:py-5 text-white shrink-0">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Permission Overrides</h2>
                         <div className="flex items-center gap-1">
@@ -155,8 +155,9 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                     </p>
                 </div>
 
+                <div className="flex-1 min-h-0 flex flex-col overflow-y-auto sm:overflow-hidden">
                 {isDirty && (
-                    <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-3">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 sm:px-6 py-2.5 sm:py-3">
                         <i className="fas fa-exclamation-triangle text-amber-500"></i>
                         <span className="text-sm font-semibold text-amber-800">Unsaved changes</span>
                         <span className="text-xs text-amber-700">use <strong>Save Overrides</strong> at the bottom to apply.</span>
@@ -170,7 +171,7 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                     <StatCard label="Denies" value={counts.deny} className="border-red-200 bg-red-50 text-red-700" />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-gray-100 bg-gray-50/50 px-6 py-2.5 text-xs text-gray-500">
+                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-gray-100 bg-gray-50/50 px-4 sm:px-6 py-2.5 text-xs text-gray-500">
                     <span className="font-semibold text-gray-600">Effective access:</span>
                     <LegendDot className="bg-blue-500" label="Active (from role)" />
                     <LegendDot className="bg-emerald-500" label="Granted (override)" />
@@ -178,7 +179,7 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                     <LegendDot className="bg-gray-300" label="Inactive" />
                 </div>
 
-                <div className="flex flex-col gap-3 border-b border-gray-200 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 py-3 sm:py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="relative flex-1">
                         <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
                         <input
@@ -194,7 +195,7 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                         Show only overrides
                     </label>
                     {confirmingClearAll ? (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-semibold text-red-700">Clear all overrides?</span>
                             <button onClick={doClearAll} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Yes, clear all</button>
                             <button onClick={() => setConfirmingClearAll(false)} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
@@ -203,14 +204,14 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                         <button
                             onClick={() => setConfirmingClearAll(true)}
                             disabled={counts.total === 0}
-                            className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex items-center self-start sm:self-auto rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Clear All
                         </button>
                     )}
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-6 py-4">
+                <div className="sm:flex-1 sm:overflow-y-auto px-4 sm:px-6 py-4">
                     {isLoading ? (
                         <div className="p-8 text-center text-sm text-gray-500">Loading permissions...</div>
                     ) : Object.keys(filteredGroups).length === 0 ? (
@@ -258,7 +259,7 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                                                             )}
                                                         </div>
                                                     </div>
-                                                    <div className="inline-flex shrink-0 gap-0.5 rounded-lg border border-gray-200 bg-gray-100 p-1">
+                                                    <div className="flex flex-wrap sm:inline-flex shrink-0 gap-1 sm:gap-0.5 self-start lg:self-auto rounded-lg border border-gray-200 bg-gray-100 p-1">
                                                         <TriButton active={state === 'inherit'} activeClass="bg-white text-gray-800 shadow ring-1 ring-gray-200" inactiveClass="text-gray-500 hover:bg-white/60 hover:text-gray-700" onClick={() => setPermissionState(permission, 'inherit')} title="Inherit from role — no override"><i className="fas fa-history text-xs"></i> Role Default</TriButton>
                                                         <TriButton active={state === 'allow'} activeClass="bg-emerald-600 text-white shadow" inactiveClass="text-emerald-600 hover:bg-emerald-50" onClick={() => setPermissionState(permission, 'allow')} title="Always allow"><i className="fas fa-check text-xs"></i> Allow</TriButton>
                                                         <TriButton active={state === 'disallow'} activeClass="bg-red-600 text-white shadow" inactiveClass="text-red-600 hover:bg-red-50" onClick={() => setPermissionState(permission, 'disallow')} title="Always deny"><i className="fas fa-times text-xs"></i> Deny</TriButton>
@@ -272,8 +273,9 @@ export default function OfficerPermissionModal({ officer, onClose }: { officer: 
                         </div>
                     )}
                 </div>
+                </div>
 
-                <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3 border-t border-gray-200 bg-gray-50 px-4 sm:px-6 py-3 sm:py-4">
                     <button onClick={requestClose} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
                     <button
                         onClick={() => saveMutation.mutate(dirtyOverrides)}
@@ -324,7 +326,7 @@ function TriButton({ active, activeClass, inactiveClass, onClick, title, childre
             type="button"
             onClick={onClick}
             title={title}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none ${active ? activeClass : inactiveClass}`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all focus:outline-none ${active ? activeClass : inactiveClass}`}
         >
             {children}
         </button>

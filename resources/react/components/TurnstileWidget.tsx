@@ -74,6 +74,7 @@ export default forwardRef<TurnstileWidgetRef, {}>(function TurnstileWidget(props
             if (!cancelled && containerRef.current && window.turnstile) {
                 widgetIdRef.current = window.turnstile.render(containerRef.current, {
                     sitekey: siteKey,
+                    size: typeof window !== 'undefined' && window.innerWidth < 380 ? 'compact' : 'normal',
                 });
             }
         });
@@ -89,5 +90,9 @@ export default forwardRef<TurnstileWidgetRef, {}>(function TurnstileWidget(props
 
     if (!siteKey) return null;
 
-    return <div ref={containerRef}></div>;
+    return (
+        <div className="max-w-full overflow-x-auto">
+            <div ref={containerRef}></div>
+        </div>
+    );
 });

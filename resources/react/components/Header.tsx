@@ -132,8 +132,8 @@ export default function Header() {
 
     return (
         <>
-            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white shadow-sm px-4 lg:px-6">
-                <div className="flex items-center gap-2 sm:gap-3">
+            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white shadow-sm px-2.5 sm:px-4 lg:px-6">
+                <div className="flex items-center gap-1.5 sm:gap-3">
                     <button
                         onClick={toggleMobile}
                         className="flex lg:hidden items-center justify-center w-10 h-10 text-gray-500 rounded-lg hover:bg-gray-100"
@@ -227,11 +227,11 @@ export default function Header() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-1 sm:gap-2">
+                <div className="flex items-center gap-0.5 sm:gap-2">
                     <button
                         type="button"
                         onClick={() => setMobileSearchOpen(true)}
-                        className="flex md:hidden items-center justify-center w-10 h-10 text-gray-500 rounded-lg hover:bg-gray-100"
+                        className="flex md:hidden items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-gray-500 rounded-lg hover:bg-gray-100"
                         aria-label="Open search"
                     >
                         <i className="fas fa-search text-sm"></i>
@@ -245,7 +245,7 @@ export default function Header() {
                         type="button"
                         data-tour="header-help"
                         onClick={() => openDrawer('current')}
-                        className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
+                        className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
                         title={t('Quick Guide & Tutorials')}
                         aria-label={t('Quick Guide & Tutorials')}
                     >
@@ -259,7 +259,7 @@ export default function Header() {
                     <button
                         data-tour="header-profile"
                         onClick={() => navigate('/dashboard/profile')}
-                        className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-gray-200 hover:opacity-80 transition-opacity cursor-pointer"
+                        className="flex items-center gap-2 sm:gap-3 pl-1.5 sm:pl-4 border-l border-gray-200 hover:opacity-80 transition-opacity cursor-pointer"
                         title={t('View my profile')}
                     >
                         <div className="hidden sm:block text-right">

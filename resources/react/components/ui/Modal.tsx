@@ -57,7 +57,7 @@ export default function Modal({
 
     if (!open) return null;
 
-    const heightClass = fixed ? 'h-[90vh]' : 'max-h-[90vh]';
+    const heightClass = fixed ? 'h-[90vh] h-[90dvh]' : 'max-h-[90vh] max-h-[90dvh]';
 
     return (
         <div className={`ui-modal-backdrop ${overlayClassName}`} role="presentation" onMouseDown={onClose}>
