@@ -173,8 +173,8 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={requestCloseGuard}>
-            <div className="w-full max-w-2xl h-[90vh] rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white shrink-0">
+            <div className="w-full max-w-2xl h-[90vh] h-[90dvh] rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-4 py-4 sm:px-6 sm:py-5 text-white shrink-0">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">{isEdit ? 'Edit Officer' : 'Add Officer'}</h2>
                         <div className="flex items-center gap-1">
@@ -197,23 +197,23 @@ export default function OfficerFormModal({ officer, onClose }: { officer?: any; 
                     </div>
                 </div>
 
-                <div data-tour="ofm-body" className="p-6 flex-1 overflow-y-auto">
+                <div data-tour="ofm-body" className="p-4 sm:p-6 flex-1 overflow-y-auto">
                     {submitError && (
                         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5" role="alert">
                             <i className="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
                             <span>{submitError}</span>
                         </div>
                     )}
-                    <div className="flex items-center mb-6">
+                    <div className="flex items-center overflow-x-auto pb-2 mb-4 gap-1">
                         {steps.map((s, i) => (
-                            <div key={s.title} className="flex-1 flex items-center">
-                                <div className="flex flex-col items-center">
+                            <div key={s.title} className="flex-1 min-w-16 flex items-center">
+                                <div className="flex flex-col items-center shrink-0">
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${i <= step ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
                                         {i < step ? <i className="fas fa-check text-xs"></i> : i + 1}
                                     </div>
-                                    <span className={`text-xs mt-1 ${i <= step ? 'text-emerald-600 font-medium' : 'text-gray-500'}`}>{s.title}</span>
+                                    <span className={`text-[11px] sm:text-xs mt-1 whitespace-nowrap ${i <= step ? 'text-emerald-600 font-medium' : 'text-gray-500'}`}>{s.title}</span>
                                 </div>
-                                {i < steps.length - 1 && <div className={`flex-1 h-0.5 mx-1 ${i < step ? 'bg-emerald-600' : 'bg-gray-200'}`}></div>}
+                                {i < steps.length - 1 && <div className={`flex-1 min-w-3 h-0.5 mx-1 ${i < step ? 'bg-emerald-600' : 'bg-gray-200'}`}></div>}
                             </div>
                         ))}
                     </div>

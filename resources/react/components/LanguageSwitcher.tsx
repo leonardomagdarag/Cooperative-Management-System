@@ -11,7 +11,7 @@ export default function LanguageSwitcher({ compact = false }: { compact?: boolea
                 aria-label="Language / Wika"
                 value={language}
                 onChange={event => setLanguage(event.target.value === 'tl' ? 'tl' : 'en')}
-                className="max-w-24 rounded-lg border border-slate-200 bg-white px-1.5 py-2 text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                className={`rounded-lg border border-slate-200 bg-white px-1.5 py-2 text-xs sm:text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-600 ${compact ? 'compact-select max-w-20 sm:max-w-24' : 'max-w-28'}`}
             >
                 <option value="en">English</option>
                 <option value="tl">Tagalog</option>

@@ -167,9 +167,9 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
             bodyClassName="p-0 bg-slate-50"
             headerClassName="bg-white border-b border-slate-200 p-6"
         >
-            <div className="flex flex-col md:flex-row h-[70vh]">
+            <div className="flex flex-col md:flex-row h-[75dvh] min-h-0">
                 {/* Sidebar Filters */}
-                <div data-tour="ta-filters" className="w-full md:w-64 bg-white border-r border-slate-200 p-6 shrink-0 overflow-y-auto">
+                <div data-tour="ta-filters" className="w-full md:w-64 max-h-52 md:max-h-none bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 sm:p-6 shrink-0 overflow-y-auto">
                     <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-4">Filters</h3>
                     
                     <div className="space-y-6">
@@ -290,14 +290,14 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                 const isSelfApprovalBlocked = isRecordedByCurrentUser && !user?.permissions?.includes('transactions.approve-own');
                                 const typeBadgeClass = getTypeColor(t.transaction_type);
                                 return (
-                                    <div key={t.id} className={`bg-white border rounded-xl p-5 transition-all ${isSelected ? 'border-brand-400 ring-1 ring-brand-400 shadow-sm' : 'border-slate-200 hover:border-brand-200 shadow-sm'}`}>
-                                        <div className="flex items-start justify-between mb-4">
-                                            <div className="flex items-start gap-4">
+                                    <div key={t.id} className={`bg-white border rounded-xl p-4 sm:p-5 transition-all ${isSelected ? 'border-brand-400 ring-1 ring-brand-400 shadow-sm' : 'border-slate-200 hover:border-brand-200 shadow-sm'}`}>
+                                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+                                            <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                                                 <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center border ${typeBadgeClass}`}>
                                                     <i className={`fas ${getTypeIcon(t.transaction_type)}`}></i>
                                                 </div>
-                                                <div>
-                                                    <div className="flex items-center gap-2 mb-1">
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
                                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${typeBadgeClass} uppercase tracking-wider`}>
                                                             {t.transaction_type.replace('_', ' ')}
                                                         </span>
@@ -318,12 +318,12 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <h4 className="font-bold text-slate-900 text-lg">
+                                                    <h4 className="font-bold text-slate-900 text-base sm:text-lg break-words">
                                                         {t.account_holder ?? 'N/A'}
                                                     </h4>
                                                 </div>
                                             </div>
-                                            <div className="text-right">
+                                            <div className="sm:text-right shrink-0">
                                                 <p className="text-xl font-bold text-slate-900">{peso(t.amount)}</p>
                                                 {Number(t.fee_amount) > 0 && <p className="text-xs font-medium text-amber-700">Fee {peso(t.fee_amount)}</p>}
                                                 {Number(t.fee_amount) > 0 && <p className="text-xs text-slate-600">Total {peso(Number(t.amount) + Number(t.fee_amount))}</p>}
@@ -331,7 +331,7 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                             </div>
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-y-2 gap-x-4 mb-5 text-sm">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 mb-5 text-sm">
                                             <div>
                                                 <span className="text-slate-700 text-xs uppercase tracking-wider font-semibold">Account Type</span>
                                                 <p className="font-medium text-slate-900 mt-0.5">
@@ -384,13 +384,13 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                                 ) : null}
 
                                                 {!isSelfApprovalBlocked && (
-                                                    <div data-tour="ta-actions" className="flex gap-3 mb-5">
+                                                    <div data-tour="ta-actions" className="flex flex-wrap gap-2 sm:gap-3 mb-5">
                                                         <button onClick={() => setAction('approve')} type="button"
-                                                            className={`flex-1 py-2 rounded-lg font-medium transition-colors ${action === 'approve' ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+                                                            className={`flex-1 min-w-[110px] py-2 px-3 rounded-lg font-medium transition-colors ${action === 'approve' ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
                                                             <i className="fas fa-check mr-2"></i>Approve
                                                         </button>
                                                         <button onClick={() => setAction('reject')} type="button"
-                                                            className={`flex-1 py-2 rounded-lg font-medium transition-colors ${action === 'reject' ? 'bg-red-600 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+                                                            className={`flex-1 min-w-[110px] py-2 px-3 rounded-lg font-medium transition-colors ${action === 'reject' ? 'bg-red-600 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
                                                             <i className="fas fa-times mr-2"></i>Reject
                                                         </button>
                                                     </div>
@@ -441,19 +441,19 @@ export default function TransactionApproval({ onComplete, onRequestClose }: { on
                                                         {otpError && <p className="mt-1 text-xs text-red-500">{otpError}</p>}
                                                     </div>
                                                 )}
-                                                <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
+                                                <div className="flex flex-wrap gap-2 sm:gap-3 justify-end pt-4 border-t border-slate-200">
                                                     <button type="button" onClick={resetForm}
                                                         className="px-4 py-2 border border-transparent rounded-lg text-slate-600 font-medium hover:bg-slate-200">
                                                         Cancel
                                                     </button>
                                                     {!isSelfApprovalBlocked && action === 'approve' ? (
                                                         <button type="button" onClick={confirmApprove} disabled={approveMutation.isPending}
-                                                            className="px-6 py-2 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 disabled:opacity-50 shadow-sm">
+                                                            className="px-4 sm:px-6 py-2 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 disabled:opacity-50 shadow-sm">
                                                             <i className="fas fa-check mr-2"></i>{approveMutation.isPending ? 'Processing...' : 'Confirm Approval'}
                                                         </button>
                                                     ) : !isSelfApprovalBlocked && action === 'reject' ? (
                                                         <button type="button" onClick={confirmReject} disabled={rejectMutation.isPending}
-                                                            className="px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 disabled:opacity-50 shadow-sm">
+                                                            className="px-4 sm:px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 disabled:opacity-50 shadow-sm">
                                                             <i className="fas fa-times mr-2"></i>{rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
                                                         </button>
                                                     ) : null}

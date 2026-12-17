@@ -108,11 +108,11 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
                 </header>
             }
             footer={
-                <div data-tour="trm-actions" className="no-print flex w-full items-center justify-between gap-3">
+                <div data-tour="trm-actions" className="no-print flex flex-col sm:flex-row w-full sm:items-center sm:justify-between gap-3">
                     <p className="text-xs text-slate-500">
                         Receipt #{receipt.id} recorded in the ledger audit trail.
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="secondary" onClick={onClose}>Close</Button>
                         <Button onClick={() => window.print()}>
                             <i className="fas fa-print" /> Print receipt
@@ -121,22 +121,22 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
                 </div>
             }
         >
-            <div className="receipt-print-area relative overflow-hidden rounded-lg border border-slate-200 bg-white px-6 py-5">
+            <div className="receipt-print-area relative overflow-hidden rounded-lg border border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <span className="-rotate-[22deg] select-none whitespace-nowrap text-4xl font-extrabold tracking-[0.2em] text-slate-900 opacity-[0.06] sm:text-5xl">
                         {watermark}
                     </span>
                 </div>
 
-                <div className="relative flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-3">
-                    <div className="flex items-center gap-3">
-                        <img src="/images/Logo.png" alt="" className="h-11 w-11 object-contain" />
-                        <div>
-                            <p className="text-base font-extrabold uppercase tracking-wide text-slate-900">{receipt.cooperative}</p>
+                <div className="relative flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 border-b-2 border-slate-800 pb-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <img src="/images/Logo.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
+                        <div className="min-w-0">
+                            <p className="text-base font-extrabold uppercase tracking-wide text-slate-900 break-words">{receipt.cooperative}</p>
                             <p className="text-xs text-slate-500">Official transaction receipt</p>
                         </div>
                     </div>
-                    <div className="text-right text-xs text-slate-500">
+                    <div className="sm:text-right text-xs text-slate-500 shrink-0">
                         <p>Receipt #{receipt.id}</p>
                         <p>{formatTimestamp(receipt.issued_at)}</p>
                     </div>
@@ -199,7 +199,7 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
                 )}
 
                 <div className="relative mt-4 border-t border-slate-200 pt-3">
-                    <div className="flex items-end justify-between gap-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
                         <div className="text-xs text-slate-500">
                             <p>
                                 Issued to <span className="font-semibold text-slate-700">{receipt.member.name || 'the member of record'}</span>
@@ -209,7 +209,7 @@ export default function TransactionReceiptModal({ receipt, onClose }: Transactio
                                 System-generated copy issued from the cooperative ledger. Valid without signature when the receipt number matches the audit trail.
                             </p>
                         </div>
-                        <div className="min-w-[10rem] text-center">
+                        <div className="w-full sm:w-auto sm:min-w-[10rem] text-center">
                             <div className="h-10 border-b border-slate-400" />
                             <p className="mt-1 text-xs font-semibold text-slate-700">{receipt.issued_by || 'Cooperative officer'}</p>
                             <p className="text-[10px] uppercase tracking-wide text-slate-400">Issued by</p>

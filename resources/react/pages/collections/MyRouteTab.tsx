@@ -213,8 +213,8 @@ export default function MyRouteTab() {
     return (
         <div className="flex flex-col md:flex-row h-full">
             {/* Route List (Left Panel) */}
-            <div className="w-full md:w-2/3 border-r border-slate-200 p-6">
-                <div className="flex justify-between items-center mb-4">
+            <div className="w-full md:w-2/3 border-b md:border-b-0 md:border-r border-slate-200 p-4 sm:p-6">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <div>
                         <h2 className="text-lg font-bold text-slate-800">Today's Route</h2>
                         {(branches.length > 1 || (branches.length === 1 && selectedBranchId !== branches[0].id)) && (
@@ -243,18 +243,18 @@ export default function MyRouteTab() {
                         routeLoans.map(loan => {
                             const isCollected = activeRun?.items?.some((i: any) => i.loan_id === loan.id);
                             return (
-                                <div key={loan.id} className={`p-4 border rounded-lg flex justify-between items-center ${isCollected ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}`}>
-                                    <div>
+                                <div key={loan.id} className={`p-4 border rounded-lg flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 ${isCollected ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}`}>
+                                    <div className="min-w-0">
                                         <div className="font-semibold text-slate-800">{loan.member_name}</div>
-                                        <div className="text-sm text-slate-500 mt-1">
+                                        <div className="text-sm text-slate-500 mt-1 break-words">
                                             <i className="fa-solid fa-hashtag mr-1"></i>{loan.loan_number} &bull;
                                             <i className="fa-solid fa-phone mx-1"></i>{loan.contact_number || 'No contact'}
                                         </div>
-                                        <div className="text-sm text-slate-500 mt-1">
+                                        <div className="text-sm text-slate-500 mt-1 break-words">
                                             <i className="fa-solid fa-location-dot mr-1"></i>{loan.address || 'No address on file'}
                                         </div>
                                     </div>
-                                    <div className="text-right">
+                                    <div className="sm:text-right shrink-0">
                                         <div className="text-lg font-bold text-slate-800">₱{loan.amount_due.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
                                         {Number(loan.fee_rule?.value) > 0 && <div className="text-xs text-amber-700">Fee ₱{collectionFee(loan.amount_due, loan.fee_rule).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>}
                                         {loan.days_overdue > 0 && <Badge variant="red" className="mt-1">{loan.days_overdue} days overdue</Badge>}
@@ -285,7 +285,7 @@ export default function MyRouteTab() {
             </div>
 
             {/* Active Run (Right Panel) */}
-            <div className="w-full md:w-1/3 bg-slate-50 p-6 flex flex-col h-full border-l border-slate-200">
+            <div className="w-full md:w-1/3 bg-slate-50 p-4 sm:p-6 flex flex-col h-full md:border-l border-slate-200">
                 <h2 className="text-lg font-bold text-slate-800 mb-4">Active Run Envelope</h2>
 
                 {!activeRun ? (
@@ -323,7 +323,7 @@ export default function MyRouteTab() {
                             ) : (
                                 <ul className="divide-y divide-slate-100">
                                     {activeRun.items?.map((item: any) => (
-                                        <li key={item.id} className="p-3 hover:bg-slate-50 flex justify-between items-center gap-2">
+                                        <li key={item.id} className="p-3 hover:bg-slate-50 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                                             <div className="min-w-0">
                                                 <div className="text-sm font-semibold">{item.member?.personal_data?.first_name} {item.member?.personal_data?.last_name}</div>
                                                 <div className="text-xs text-slate-500">{item.loan?.loan_number}</div>
@@ -332,14 +332,16 @@ export default function MyRouteTab() {
                                                     <div className="mt-1 text-xs font-medium text-amber-700">Recorded amount exceeds the current due. Edit or remove this item before submitting.</div>
                                                 )}
                                             </div>
-                                            <div className="font-semibold text-emerald-600 text-right shrink-0">
-                                                ₱{parseFloat(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                                {Number(item.fee_amount) > 0 && <div className="text-xs font-normal text-amber-700">Fee ₱{Number(item.fee_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>}
-                                                {Number(item.fee_amount) > 0 && <div className="text-xs font-medium text-slate-600">Total ₱{(Number(item.amount) + Number(item.fee_amount)).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>}
-                                            </div>
-                                            <div className="flex gap-1 shrink-0">
-                                                <Button variant="secondary" size="sm" onClick={() => editItem(item)}>Edit</Button>
-                                                <Button variant="secondary" size="sm" onClick={() => requestRemoveItem(item)}>Remove</Button>
+                                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                                <div className="font-semibold text-emerald-600 sm:text-right">
+                                                    ₱{parseFloat(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                    {Number(item.fee_amount) > 0 && <div className="text-xs font-normal text-amber-700">Fee ₱{Number(item.fee_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>}
+                                                    {Number(item.fee_amount) > 0 && <div className="text-xs font-medium text-slate-600">Total ₱{(Number(item.amount) + Number(item.fee_amount)).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>}
+                                                </div>
+                                                <div className="flex gap-1 shrink-0">
+                                                    <Button variant="secondary" size="sm" onClick={() => editItem(item)}>Edit</Button>
+                                                    <Button variant="secondary" size="sm" onClick={() => requestRemoveItem(item)}>Remove</Button>
+                                                </div>
                                             </div>
                                         </li>
                                     ))}
@@ -366,7 +368,7 @@ export default function MyRouteTab() {
                 title={editingItem ? 'Edit Collection' : 'Record Collection'}
                 header={<ModalHeader title={editingItem ? 'Edit Collection' : 'Record Collection'} onClose={handleCloseModal} />}
             >
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                     <div className="bg-slate-50 p-4 rounded-lg mb-6">
                         <div className="font-semibold text-slate-800">{selectedLoan?.member_name || `${editingItem?.member?.personal_data?.first_name || ''} ${editingItem?.member?.personal_data?.last_name || ''}`}</div>
                         <div className="text-sm text-slate-500">Loan: {selectedLoan?.loan_number || editingItem?.loan?.loan_number}</div>
@@ -410,7 +412,7 @@ export default function MyRouteTab() {
                             </label>
                         </div>
 
-                        <div className="mt-6 flex justify-end space-x-3">
+                        <div className="mt-6 flex flex-wrap justify-end gap-2 sm:gap-3">
                             <Button variant="secondary" onClick={handleCloseModal}>Cancel</Button>
                             <Button variant="primary" type="submit" disableOnClick isLoading={isSubmitting}>
                                 {isSubmitting ? 'Saving...' : editingItem ? 'Save Changes' : 'Save Record'}

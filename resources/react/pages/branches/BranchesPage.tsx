@@ -168,10 +168,10 @@ export default function BranchesPage() {
                                             </Button>}
                                         </div>
                                     </div>
-                                    <div className="mt-4 grid grid-cols-3 gap-3 border-t border-gray-100 pt-4 text-center">
-                                        <div><div className="text-lg font-semibold text-gray-900">{b.members_count}</div><div className="text-xs text-gray-500">Members</div></div>
-                                        <div><div className="text-lg font-semibold text-gray-900">{b.officers?.length ?? 0}</div><div className="text-xs text-gray-500">Officers</div></div>
-                                        <div><div className="text-lg font-semibold text-gray-900">{b.loans_count}</div><div className="text-xs text-gray-500">Loans</div></div>
+                                    <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 border-t border-gray-100 pt-4 text-center">
+                                        <div className="min-w-0"><div className="text-base sm:text-lg font-semibold text-gray-900 break-words">{b.members_count}</div><div className="text-xs text-gray-500">Members</div></div>
+                                        <div className="min-w-0"><div className="text-base sm:text-lg font-semibold text-gray-900 break-words">{b.officers?.length ?? 0}</div><div className="text-xs text-gray-500">Officers</div></div>
+                                        <div className="min-w-0"><div className="text-base sm:text-lg font-semibold text-gray-900 break-words">{b.loans_count}</div><div className="text-xs text-gray-500">Loans</div></div>
                                     </div>
                                     {expanded && (
                                         <div id={`branch-details-${b.id}`} className="mt-4 space-y-4 border-t border-gray-100 pt-4">

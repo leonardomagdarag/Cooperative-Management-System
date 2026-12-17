@@ -42,7 +42,7 @@ export default function CollectionsPage() {
     }
 
     return (
-        <div className="p-6 max-w-6xl mx-auto">
+        <div className="max-w-6xl mx-auto">
             <PageHeader className="mb-6" title="Field Collections" description="Manage collection routes, review submissions, and track completed runs." icon="fas fa-route" />
 
             <div data-tour="collections-tabs">

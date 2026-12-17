@@ -452,7 +452,7 @@ export default function LedgerPage() {
                                     <input type="number" step="0.01" value={form.amount} onChange={e => setFormD(f => ({ ...f, amount: e.target.value }))} className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 ${formErrors.amount ? 'border-red-400' : 'border-gray-200'}`} />
                                     {formErrors.amount && <p className="mt-1 text-xs text-red-600">{formErrors.amount}</p>}
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className="mb-1 block text-sm font-medium text-gray-700">Account ID</label>
                                         <input type="text" value={form.account_id} onChange={e => setFormD(f => ({ ...f, account_id: e.target.value }))} placeholder="Required for deposits/withdrawals" className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 ${formErrors.account_id ? 'border-red-400' : 'border-gray-200'}`} />

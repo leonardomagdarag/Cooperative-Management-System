@@ -149,7 +149,7 @@ export default function LoanDetailsModal({
                         <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-900">
                             {t('How this loan breaks down')}
                         </h3>
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:grid-cols-4">
                             {[
                                 { label: t('Principal'), amount: loan.principal_amount ?? loan.loan_amount },
                                 { label: t('Estimated Interest'), amount: loan.estimated_interest },

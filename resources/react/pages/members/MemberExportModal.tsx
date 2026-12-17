@@ -50,8 +50,8 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onClick={onClose}>
-            <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-6 py-5 text-white">
+            <div className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 px-5 py-4 sm:px-6 sm:py-5 text-white shrink-0">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Export Members</h2>
                         <div className="flex items-center gap-1">
@@ -74,7 +74,7 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
                     </div>
                     <p className="mt-1 text-sm text-white/80">Download member records within a date range</p>
                 </div>
-                <div className="p-6 space-y-4">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
                     <div data-tour="me-format">
                         <label className="block text-sm font-medium text-gray-700 mb-1.5">Export format</label>
                         <div className="grid grid-cols-2 gap-2">
@@ -94,7 +94,7 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
                             </button>
                         </div>
                     </div>
-                    <div data-tour="me-dates" className="grid grid-cols-2 gap-3">
+                    <div data-tour="me-dates" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">Start date</label>
                             <DatePicker value={startDate} onChange={setStartDate} maxDate={endDate || todayISO} clearable={false} placeholder="Pick start" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
@@ -108,7 +108,7 @@ export default function MemberExportModal({ onClose }: { onClose: () => void }) 
                         <p className="text-xs text-red-600">End date must be on or after the start date.</p>
                     )}
                 </div>
-                <div className="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3 border-t border-gray-200 bg-gray-50 px-5 py-4 sm:px-6">
                     <button onClick={onClose} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
                     <button
                         onClick={() => exportMutation.mutate()}

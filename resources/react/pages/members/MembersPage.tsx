@@ -136,7 +136,7 @@ export default function MembersPage() {
 
     return (
         <div>
-            <div className="p-4">
+            <div className="mb-4">
                 <div className="w-full mb-1">
                     <div className="mb-4">
                         <PageHeader title="Members" description="Manage member profiles, applications and information" icon="fas fa-users" />

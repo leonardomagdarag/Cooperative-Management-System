@@ -418,7 +418,7 @@ export default function LoanProductsPage() {
                                         </select>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <NumberInput label="Interest Rate (%)" value={form.interest_rate} onChange={v => setField('interest_rate', v)} step="0.01" min={0} helpText="The monthly flat rate used to compute interest over the loan term." error={errors.interest_rate} />
                                         <NumberInput label="Max Amount (₱)" value={form.max_amount} onChange={v => setField('max_amount', v)} step="0.01" min={0} error={errors.max_amount} />
                                         <NumberInput label="Max Term (months)" value={form.max_term} onChange={v => setField('max_term', v)} min={1} helpText="The longest repayment term a member may select." error={errors.max_term} />
@@ -494,7 +494,7 @@ export default function LoanProductsPage() {
                                     <fieldset className="space-y-4 rounded-xl border border-gray-200 p-4">
                                         <legend className="px-2 text-sm font-semibold text-gray-900">Requirements</legend>
                                         <p className="-mt-2 text-xs text-gray-500">Set member eligibility rules and any extra steps needed to apply.</p>
-                                    <div className="grid grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <NumberInput label="Min Share Capital (₱)" value={form.minimum_share_capital} onChange={v => setField('minimum_share_capital', v)} step="0.01" min={0} helpText="Applicants must have at least this much share capital. Set to zero for no minimum." error={errors.minimum_share_capital} />
                                         <NumberInput label="Min Membership Yrs" value={form.minimum_membership_years} onChange={v => setField('minimum_membership_years', v)} min={0} helpText="Applicants must have been members for at least this many years." error={errors.minimum_membership_years} />
                                         <NumberInput label="Required Co-Makers" value={form.required_co_makers} onChange={v => setField('required_co_makers', v)} min={0} helpText="The number of co-makers an applicant must provide. Set to zero if none are required." error={errors.required_co_makers} />
@@ -515,7 +515,7 @@ export default function LoanProductsPage() {
                                 </form>
                             </div>
 
-                            <div className="flex items-center justify-end gap-2 rounded-b-xl border-t border-gray-200 px-6 py-4">
+                            <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-gray-200 px-5 sm:px-6 py-4">
                                 <button
                                     type="button"
                                     onClick={requestCloseGuard}

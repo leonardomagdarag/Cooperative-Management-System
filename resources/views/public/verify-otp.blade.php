@@ -40,7 +40,7 @@
         </form>
 
         @if (auth()->check() && app(\App\Services\SecurityOtpService::class)->userHasVerifiedPhone(auth()->user()))
-            <div class="mt-3 flex items-center justify-between text-sm">
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <form method="POST" action="{{ route('otp.challenge.resend') }}" data-otp-once-form>
                     @csrf
                     <button type="submit" class="font-medium text-emerald-700 hover:text-emerald-800">Resend email</button>

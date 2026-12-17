@@ -237,7 +237,7 @@ export default function OversightApprovalsPage() {
     const inDoubtCount = requests.data?.filter(item => item.status === 'executing').length ?? 0;
 
     return <div className="space-y-6">
-        <PageHeader eyebrow="Chairman oversight" title="Approval requests" description="Review privileged changes and confirm them with your one-time verification code." icon="fas fa-clipboard-check" action={!requests.isLoading && !requests.isError && <div data-tour="approvals-tabs" className="flex gap-3">
+        <PageHeader eyebrow="Chairman oversight" title="Approval requests" description="Review privileged changes and confirm them with your one-time verification code." icon="fas fa-clipboard-check" action={!requests.isLoading && !requests.isError && <div data-tour="approvals-tabs" className="flex flex-wrap gap-3">
             <div className="min-w-28 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"><p className="text-xs font-medium text-emerald-700">Awaiting review</p><p className="mt-1 text-2xl font-bold text-emerald-900">{pendingCount}</p></div>
             <div className="min-w-28 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="text-xs font-medium text-amber-700">Needs checking</p><p className="mt-1 text-2xl font-bold text-amber-900">{inDoubtCount}</p></div>
         </div>} />
