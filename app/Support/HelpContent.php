@@ -47,13 +47,13 @@ class HelpContent
                     'description' => 'Managing your cooperative savings, deposit accounts, and ledger records.',
                     'faqs' => [
                         [
-                            'q' => 'What savings accounts are supported in Settlers?',
-                            'a' => 'Settlers Credit Cooperative offers Regular Savings and Time Deposit accounts. Members earn competitive annual dividends based on their average daily balance and share capital.',
+                            'q' => 'What savings accounts are supported?',
+                            'a' => 'The cooperative offers Regular Savings and Time Deposit accounts. Members earn competitive annual dividends based on their average daily balance and share capital.',
                             'tags' => ['savings', 'deposit', 'dividend'],
                         ],
                         [
                             'q' => 'How can I deposit funds into my account?',
-                            'a' => 'Deposits can be made over-the-counter at any Settlers branch office or via bank transfer. You can record your deposit under Services > Deposit, where an officer will review and credit the amount to your ledger.',
+                            'a' => 'Deposits can be made over-the-counter at any cooperative branch office or via bank transfer. You can record your deposit under Services > Deposit, where an officer will review and credit the amount to your ledger.',
                             'tags' => ['deposit methods', 'bank transfer', 'services'],
                         ],
                         [

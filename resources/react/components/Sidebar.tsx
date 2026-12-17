@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { brand } from '../lib/brand';
 
 import Button from './ui/Button';
 interface NavItem {
@@ -113,11 +114,11 @@ export default function Sidebar() {
             <div className="flex items-center justify-center border-b border-gray-200 px-4 py-4 shrink-0" style={{ height: '4rem' }}>
                 <div className="flex items-center gap-3">
                     <div className="rounded-full overflow-hidden flex items-center justify-center w-10 h-10 shrink-0 ring-2 ring-emerald-500/20">
-                        <img src="/images/Logo.png" alt="Settlers Logo" className="w-full h-full object-cover" />
+                        <img src={brand.logoUrl} alt={`${brand.shortName} Logo`} className="w-full h-full object-cover" />
                     </div>
                     <div className={`flex flex-col overflow-hidden whitespace-nowrap transition-all duration-300 ${labelClass}`}>
-                        <h1 className="font-bold text-lg bg-linear-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">Settlers</h1>
-                        <p className="text-xs text-gray-600 whitespace-nowrap">Credit Cooperative</p>
+                        <h1 className="font-bold text-lg bg-linear-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">{brand.shortName}</h1>
+                        <p className="text-xs text-gray-600 whitespace-nowrap">{brand.tagline}</p>
                     </div>
                 </div>
             </div>

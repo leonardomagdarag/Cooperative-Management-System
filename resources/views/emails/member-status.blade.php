@@ -7,7 +7,7 @@
         <p>Hello <strong>{{ $applicantName }}</strong>,</p>
 
         <div class="alert-box alert-success">
-            <strong>Congratulations!</strong> Your membership application with Settlers Credit Cooperative has been approved.
+            <strong>Congratulations!</strong> Your membership application with {{ config('cooperative.name') }} has been approved.
         </div>
 
         <p>
@@ -27,7 +27,7 @@
         <p>Hello <strong>{{ $applicantName }}</strong>,</p>
 
         <div class="alert-box alert-danger">
-            <strong>We're sorry.</strong> Your membership application with Settlers Credit Cooperative was not approved at this time.
+            <strong>We're sorry.</strong> Your membership application with {{ config('cooperative.name') }} was not approved at this time.
         </div>
 
         @if($reason)
@@ -43,7 +43,7 @@
 
         <p>
             Best regards,<br>
-            <strong>Settlers Credit Cooperative</strong>
+            <strong>{{ config('cooperative.name') }}</strong>
         </p>
     @endif
 @endsection

@@ -138,7 +138,7 @@
 
     <p>
         Best regards,<br>
-        <strong>Settlers Credit Cooperative</strong><br>
+        <strong>{{ config('cooperative.name') }}</strong><br>
         <em>Security Team</em>
     </p>
 @endsection

@@ -722,9 +722,10 @@ class SettingsController extends Controller
 
         $phone = $validated['phone_number'];
 
+        $prefix = config('cooperative.sms_prefix');
         $sent = app(TextBeeService::class)->send(
             $phone,
-            'Settlers CC: TextBee test message. SMS service is working correctly.'
+            "{$prefix}: TextBee test message. SMS service is working correctly."
         );
 
         return response()->json([

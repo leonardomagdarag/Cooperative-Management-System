@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatMultilineText } from '../../lib/format';
+import { brand } from '../../lib/brand';
 
 export default function ContactPage() {
     const { t } = useLanguage();
@@ -70,7 +71,7 @@ export default function ContactPage() {
                                         <div>
                                             <h4 className="font-semibold text-gray-900 mb-1">Address</h4>
                                             <a href="#googlemaps" className="text-slate-700 hover:text-slate-900">
-                                                {contact.address || 'Settlers, Philippines'}
+                                                {contact.address || brand.address}
                                             </a>
                                         </div>
                                     </div>
@@ -90,7 +91,7 @@ export default function ContactPage() {
                                         <div>
                                             <h4 className="font-semibold text-gray-900 mb-1">Email</h4>
                                             <a href="#gmail" className="text-slate-700 hover:text-slate-900">
-                                                {contact.email || 'info@settlerscoop.com'}
+                                                {contact.email || brand.email}
                                             </a>
                                         </div>
                                     </div>

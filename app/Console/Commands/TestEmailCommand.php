@@ -31,9 +31,9 @@ class TestEmailCommand extends Command
 
         try {
             // Send a simple test email
-            Mail::raw('✅ Success! Your email configuration is working correctly. This is a test email from the Settlers Credit Cooperative system.', function ($message) use ($email) {
+            Mail::raw('✅ Success! Your email configuration is working correctly. This is a test email from the '.config('cooperative.name').' system.', function ($message) use ($email) {
                 $message->to($email)
-                    ->subject('Test Email - Cooperative Management System');
+                    ->subject('Test Email - '.config('cooperative.name'));
             });
 
             $this->info('✅ Test email sent successfully!');

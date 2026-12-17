@@ -20,7 +20,7 @@
         'started_at' => null,
         'stale' => false,
     ];
-    $cooperativeName = config('app.name') ?: 'Settlers Credit Cooperative';
+    $cooperativeName = config('cooperative.name') ?: (config('app.name') ?: 'Cooperative Management System');
     $retryAfter = max(5, (int) ($maintenance['retry_after'] ?? 15));
 @endphp
 <!DOCTYPE html>
@@ -37,7 +37,7 @@
     @endif
     {{-- Assets are compiled, not built here: the dev manifest may not exist
          while the application is down. --}}
-    <link rel="icon" type="image/png" href="/images/Logo.png">
+    <link rel="icon" type="image/png" href="{{ config('cooperative.logo_url', '/images/Logo.png') }}">
     <style>
         :root {
             --brand-600: #059669;

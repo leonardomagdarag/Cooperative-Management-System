@@ -40,7 +40,7 @@
         <a href="{{ config('app.url') }}/member/history" class="button">View Transaction History</a>
 
         <p>
-            Thank you for being a valued member of Settlers Credit Cooperative.
+            Thank you for being a valued member of {{ config('cooperative.name') }}.
         </p>
     @else
         <div class="alert-box alert-warning">
@@ -80,6 +80,6 @@
 
     <p>
         Best regards,<br>
-        <strong>Settlers Credit Cooperative</strong>
+        <strong>{{ config('cooperative.name') }}</strong>
     </p>
 @endsection

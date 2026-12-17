@@ -103,10 +103,9 @@ class AnnouncementSeeder extends Seeder
 
             // ── Public news ───────────────────────────────────────────────
             [
-                'title' => 'Cooperative Secures CDA Registration Renewal',
-                'content' => 'The registration of Settlers Credit Cooperative with the Cooperative Development Authority '
-                    .'has been renewed for the current term. The renewed registration is posted at the Main Office, and '
-                    .'members may inspect it during office hours.',
+                'title' => 'Cooperative Secures Registration Renewal',
+                'content' => 'The cooperative registration with the regulatory authority has been renewed for the current term. '
+                    .'The renewed certificate is posted at the Main Office, and members may inspect it during office hours.',
                 'type' => Announcement::TYPE_NEWS,
                 'category' => 'Registration',
                 'visibility' => [Announcement::VISIBILITY_PUBLIC, Announcement::VISIBILITY_MEMBERS],
@@ -133,8 +132,8 @@ class AnnouncementSeeder extends Seeder
                 'created_at' => now()->subDays(6),
             ],
             [
-                'title' => 'Cooperative Joins the Municipal Agri-Trade Fair',
-                'content' => 'Settlers Credit Cooperative will host a booth at the Calauan agri-trade fair to promote '
+                'title' => 'Cooperative Joins the Community Agri-Trade Fair',
+                'content' => 'The cooperative will host a booth at the local agri-trade fair to promote '
                     .'membership and explain the group lending programme to farmers and market vendors. Members are '
                     .'welcome to drop by and bring a neighbour who wants to join.',
                 'type' => Announcement::TYPE_NEWS,

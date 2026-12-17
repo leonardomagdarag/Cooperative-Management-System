@@ -355,7 +355,7 @@ class DashboardController extends Controller
         $email = [
             'name' => 'System Mailer',
             'mailer' => (string) config('mail.default', 'smtp'),
-            'from_address' => (string) config('mail.from.address', 'noreply@settlers.coop'),
+            'from_address' => (string) (config('mail.from.address') ?: config('cooperative.email')),
         ];
 
         $officersBreakdown = User::query()

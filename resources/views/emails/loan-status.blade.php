@@ -39,7 +39,7 @@
         <a href="{{ config('app.url') }}/loans/{{ $loan->id }}" class="button">View Loan Details</a>
 
         <p>
-            Thank you for your trust in Settlers Credit Cooperative. We are committed to helping you
+            Thank you for your trust in {{ config('cooperative.name') }}. We are committed to helping you
             achieve your financial goals.
         </p>
     @else
@@ -78,6 +78,6 @@
 
     <p>
         Best regards,<br>
-        <strong>Settlers Credit Cooperative</strong>
+        <strong>{{ config('cooperative.name') }}</strong>
     </p>
 @endsection

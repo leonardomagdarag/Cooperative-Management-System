@@ -257,7 +257,8 @@ class NotificationSeeder extends Seeder
         $created = 0;
 
         foreach (User::query()->role('member')->get() as $member) {
-            if (! $member->created_at || $this->alreadySent($member, 'general', null, 'Welcome to Settlers Credit Cooperative')) {
+            $welcomeTitle = 'Welcome to '.config('cooperative.name');
+            if (! $member->created_at || $this->alreadySent($member, 'general', null, $welcomeTitle)) {
                 continue;
             }
 
@@ -266,7 +267,7 @@ class NotificationSeeder extends Seeder
             $notification = Notification::create([
                 'user_id' => $member->id,
                 'type' => 'general',
-                'title' => 'Welcome to Settlers Credit Cooperative',
+                'title' => $welcomeTitle,
                 'message' => 'Thank you for joining. Your savings and share capital accounts are open, '
                     .'and you can apply for a loan once you have been a member for one year.',
                 'priority' => 'normal',

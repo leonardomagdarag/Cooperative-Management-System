@@ -568,10 +568,10 @@ class SiteContentCatalog
             'about' => [
                 'about_image' => '/images/hero_banner.jpg',
                 'about1' => 'Services and community support. Our mission is to provide accessible and affordable financial solutions that help our members achieve their goals.',
-                'about2' => "Founded with a vision to strengthen our community, Settlers Credit Cooperative is dedicated to empowering our members through financial services. We've been serving our members with integrity, innovation, and unwavering commitment to their financial well-being.",
-                'history' => 'Founded in 2016, Settlers Credit Cooperative (previously known as Southville 7 Credit Cooperative) has grown from a small group of community members into a trusted financial organization serving hundreds of members. <br><br> Over the years, we have expanded our services and strengthened our commitment to member satisfaction and community development. Our journey reflects our dedication to financial excellence and community empowerment. ',
-                'mission' => 'Ang Settlers Credit Cooperative ay nagbibigay ng pangunahing serbisyo sa mga kasapi sa pamamagitan ng pagbibigay ng pagkakataon na maka-ipon at makapagpahiram sa mababang interest',
-                'vision' => "Kooperatibang naghuhubog sa kakayahan ng Settlers Credit Cooperative sa pamamahala ng iba't ibang proyekto",
+                'about2' => "Founded with a vision to strengthen our community, our cooperative is dedicated to empowering our members through financial services. We've been serving our members with integrity, innovation, and unwavering commitment to their financial well-being.",
+                'history' => 'Founded by community members committed to mutual self-help, the cooperative has grown into a trusted member-owned financial organization. <br><br> Over the years, we have expanded our savings and credit services and strengthened our commitment to member satisfaction and community development. Our journey reflects our dedication to financial excellence and shared prosperity.',
+                'mission' => 'To provide accessible, responsible savings and credit services that help members build financial security and sustainable livelihoods.',
+                'vision' => 'A resilient, member-owned cooperative empowering every household through transparent stewardship and community partnership.',
                 'values' => [
                     ['title' => 'Integrity', 'description' => 'Honesty in all dealings'],
                     ['title' => 'Member-Centric', 'description' => 'Members first, always'],
@@ -607,27 +607,27 @@ class SiteContentCatalog
                 'statement3' => ['name' => 'Carlos Ramos', 'member_since' => '2020', 'statement' => 'I appreciate the transparency and integrity of this cooperative. They truly care about their members\' financial well-being and provide excellent services.'],
             ],
             'news' => [
-                'hero_description' => 'Stay informed with the latest news, announcements, and upcoming events from Settlers Credit Cooperative.',
+                'hero_description' => 'Stay informed with the latest news, announcements, and upcoming events from our cooperative.',
                 'newsletter' => [
                     'title' => 'Subscribe to Our Newsletter',
-                    'description' => 'Stay updated with the latest news, announcements, and upcoming events. Subscribe to our newsletter and never miss important updates from Settlers Credit Cooperative.',
+                    'description' => 'Stay updated with the latest news, announcements, and upcoming events. Subscribe to our newsletter and never miss important cooperative updates.',
                     'privacy_note' => 'We respect your privacy. Unsubscribe at any time.',
                 ],
             ],
             'events' => [
-                'events' => 'Stay updated with the latest events and activities organized by Settlers Credit Cooperative. We are committed to fostering community engagement and providing opportunities for our members to connect and grow.',
+                'events' => 'Stay updated with the latest events and activities organized by our cooperative. We are committed to fostering community engagement and providing opportunities for our members to connect and grow.',
             ],
             'contact' => [
-                'address' => 'Sunlife Learning Center, Site 3, Brgy Sto Tomas, Calauan, Laguna, Philippines',
-                'phone' => '09876543210 / 09123456789',
-                'email' => 'settlerscoop@email.com',
+                'address' => (string) config('cooperative.address', '123 Cooperative Avenue, Main City'),
+                'phone' => (string) config('cooperative.phone', '0900 000 0000'),
+                'email' => (string) config('cooperative.email', 'info@cooperative.example'),
                 'office_hours' => "Mon - Fri: 8:00 AM - 5:00 PM\nSat: 8:00 AM - 12:00 PM",
-                'map_embed' => 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15473.5517532458!2d121.34772396353148!3d14.172041997611268!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33bd5ecbd56244b1%3A0xd9004ec1d8317075!2sSite%203%20Southville%207%2C%20Calauan%2C%20Laguna!5e0!3m2!1sen!2sph!4v1768522137639!5m2!1sen!2sph',
+                'map_embed' => '',
             ],
             'policies' => [
                 'terms_and_conditions' => <<<'HTML'
 <h3>Terms and Conditions</h3>
-<p>By accessing and using the Cooperative Management System for Settlers Credit Cooperative, users agree to comply with the following terms and conditions.</p>
+<p>By accessing and using this Cooperative Management System, users agree to comply with the following terms and conditions.</p>
 <h4>1. Authorized Use</h4>
 <p>The system is intended solely for authorized cooperative personnel and registered members. Unauthorized access, misuse, or tampering with the system is strictly prohibited.</p>
 <h4>2. User Responsibilities</h4>
@@ -649,7 +649,7 @@ class SiteContentCatalog
 HTML,
                 'privacy_policy' => <<<'HTML'
 <h3>Data Privacy Policy</h3>
-<p>Settlers Credit Cooperative (the Cooperative) handles personal information under Republic Act No. 10173, the Data Privacy Act of 2012, its Implementing Rules and Regulations, and applicable National Privacy Commission issuances. The Cooperative is the personal information controller for information it collects and uses to process membership and provide cooperative services.</p>
+<p>The Cooperative handles personal information under applicable data privacy laws and regulations. The Cooperative is the personal information controller for information it collects and uses to process membership and provide cooperative services.</p>
 <h4>1. Personal information we process</h4>
 <p>Depending on the service and information you provide, this may include your name, date and place of birth, contact details, address, government identification numbers and ID images, employment and income information, membership and beneficiary details, account credentials, and records of savings, share capital, loans, payments, and other transactions. We may also process system, security, and audit logs. We ask for information relevant to the stated purpose and applicable requirements.</p>
 <h4>2. Purposes and lawful criteria</h4>
@@ -664,7 +664,7 @@ HTML,
 <p>The Cooperative applies reasonable organizational, physical, and technical safeguards, including role-based access, account security controls, restricted administrative access, and protected records and backups. No system can guarantee absolute security. If a personal data breach occurs, the Cooperative will assess and notify affected individuals and the National Privacy Commission when notification is required by law.</p>
 <h4>6. Your data privacy rights</h4>
 <p>Subject to the conditions and exceptions in law, you may ask to be informed about processing, access your personal information, object to certain processing, request correction or erasure/blocking, request data portability where applicable, claim damages for proven violations, and file a complaint with the National Privacy Commission. You may also withdraw consent where processing is based on consent; withdrawal does not affect processing already lawfully carried out or processing supported by another lawful criterion.</p>
-<p>To exercise a right or ask a question, <a href="/contact">contact Settlers Credit Cooperative</a> and ask for the person responsible for data privacy matters. We may need to verify your identity and clarify the request before acting. We will respond within the period required by applicable law.</p>
+<p>To exercise a right or ask a question, <a href="/contact">contact the Cooperative office</a> and ask for the person responsible for data privacy matters. We may need to verify your identity and clarify the request before acting. We will respond within the period required by applicable law.</p>
 <h4>7. Updates</h4>
 <p>We may update this notice as our services or legal requirements change. The current version is available through this website and during member registration. Material changes will be communicated through appropriate channels.</p>
 HTML,

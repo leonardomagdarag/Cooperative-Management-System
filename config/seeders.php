@@ -6,8 +6,8 @@ return [
     | Officer Seeder Email Configuration
     |--------------------------------------------------------------------------
     |
-    | When `officer_email_domain` is set, seeded officer accounts use
-    | `{role}@{domain}`.
+    | When `officer_email_domain` is set (for example `cooperative.example` on
+    | production hosting), seeded officer accounts use `{role}@{domain}`.
     | When left unset or empty, local development and automated tests use
     | Gmail plus-addressing: `{officer_email_gmail_prefix}+{role}@gmail.com`.
     |

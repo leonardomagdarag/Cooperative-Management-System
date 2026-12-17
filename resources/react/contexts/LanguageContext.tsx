@@ -230,7 +230,7 @@ const tagalog: Record<string, string> = {
     'Join now': 'Sumali na',
     'About the cooperative': 'Tungkol sa Cooperative',
     'Built around member progress': 'Para sa pag-unlad ng mga member',
-    'Settlers Credit Cooperative is a member-owned financial institution dedicated to providing accessible savings, credit, and financial services to our community.': 'Ang Settlers Credit Cooperative ay pag-aari ng mga member nito. Nagbibigay ito ng savings, loan, at iba pang serbisyong pinansyal sa komunidad.',
+    'Our cooperative is a member-owned financial institution dedicated to providing accessible savings, credit, and financial services to our community.': 'Ang aming cooperative ay pag-aari ng mga member nito. Nagbibigay ito ng savings, loan, at iba pang serbisyong pinansyal sa komunidad.',
     'We believe in empowering our members through cooperative principles, transparent governance, and community-driven growth.': 'Naniniwala kami sa pagtutulungan, malinaw na pamamalakad, at pag-unlad ng bawat member at ng komunidad.',
     'Active Members': 'Mga Active Member',
     'Total Assets': 'Total Assets',
@@ -293,17 +293,12 @@ const tagalog: Record<string, string> = {
     'View All News & Events': 'Tingnan Lahat ng Balita at Event',
     'Homing Strength in members through financial excellence and community partnership': 'Sama-samang umunlad sa tulong ng savings, loan, at suporta ng komunidad.',
     'Services and community support. Our mission is to provide accessible and affordable financial solutions that help our members achieve their goals.': 'Nagbibigay kami ng abot-kayang savings, loan, at suporta para matulungan ang mga member na maabot ang mga plano nila.',
-    "Founded with a vision to strengthen ottlers Credit Cooperative is dedicated to empowering our members through financial sur community, we've been serving our members with integrity, innovation, and unwavering commitment to their financial well-being.": 'Tumutulong ang Settlers Credit Cooperative sa mga member sa pamamagitan ng malinaw na serbisyo at pagtutulungan sa komunidad.',
-    'Ang Settlers Credit Cooperative ay nagbibigay ng pangunahing serbisyo sa mga kasapi sa pamamagitan ng pagbibigay ng pagkakataon na maka-ipon at makapagpahiram sa mababang interest': 'Tinutulungan ng Settlers Credit Cooperative ang mga member na makaipon at makahiram sa mababang interest.',
-    "Kooperatibang naghuhubog sa kakayahan ng Settlers Credit Cooperative sa pamamahala ng iba't ibang proyekto": 'Maging cooperative na tumutulong sa mga member at sa komunidad na umunlad sa pamamagitan ng mga kapaki-pakinabang na proyekto.',
-    'Founded in 2016, Settlers Credit Cooperative (previously known as Southville 7 Credit Cooperative) has grown from a small group of community members into a trusted financial organization serving hundreds of members. <br><br> Over the years, we have expanded our services and strengthened our commitment to member satisfaction and community development. Our journey reflects our dedication to financial excellence and community empowerment. ': 'Nagsimula noong 2016 ang Settlers Credit Cooperative, na dating Southville 7 Credit Cooperative, bilang maliit na grupo ng mga taga-komunidad. Ngayon, daan-daang member na ang pinaglilingkuran nito. <br><br> Sa paglipas ng mga taon, nadagdagan ang mga serbisyo at patuloy kaming tumutulong sa mga member at sa komunidad.',
+    "Founded with a vision to strengthen our community, our cooperative is dedicated to empowering our members through financial services. We've been serving our members with integrity, innovation, and unwavering commitment to their financial well-being.": 'Tumutulong ang aming cooperative sa mga member sa pamamagitan ng malinaw na serbisyo at pagtutulungan sa komunidad.',
+    'To provide accessible, responsible savings and credit services that help members build financial security and sustainable livelihoods.': 'Magbigay ng serbisyo sa mga member sa pamamagitan ng pagkakataong maka-ipon at makapagpahiram sa abot-kayang interest.',
+    'A resilient, member-owned cooperative empowering every household through transparent stewardship and community partnership.': 'Maging cooperative na tumutulong sa mga member at sa komunidad na umunlad sa pamamagitan ng tapat na pamamahala.',
+    'Founded by community members committed to mutual self-help, the cooperative has grown into a trusted member-owned financial organization. <br><br> Over the years, we have expanded our savings and credit services and strengthened our commitment to member satisfaction and community development. Our journey reflects our dedication to financial excellence and shared prosperity.': 'Nagsimula ang cooperative bilang maliit na grupo ng mga taga-komunidad na nagtutulungan. Sa paglipas ng mga taon, lumawak ang aming serbisyo sa savings at loan para suportahan ang bawat member.',
     'Our Journey': 'Ang Aming Kwento',
     'Our History': 'Kasaysayan Namin',
-    'Southville 7 Community Background': 'Tungkol sa Southville 7',
-    'A community shaped by resilience': 'Komunidad na sama-samang bumangon',
-    'The timeline below summarizes the history of Southville 7 as a resettlement community, based on an Asian Development Bank publication. It describes the community and its development partners; it is not a timeline of Settlers Credit Cooperative.': 'Ang timeline sa ibaba ay tungkol sa Southville 7 bilang resettlement community, batay sa ulat ng Asian Development Bank. Kasaysayan ito ng komunidad at mga partner nito, hindi ng Settlers Credit Cooperative.',
-    'The cooperative has rebranded from Southville 7 Credit Cooperative to Settlers Credit Cooperative, as provided by the cooperative. The ADB report does not document the cooperative’s history or rebranding. Its milestones below refer to Southville 7 as a community.': 'Nagpalit ng pangalan ang cooperative mula Southville 7 Credit Cooperative tungo sa Settlers Credit Cooperative, ayon sa cooperative. Hindi sakop ng ADB report ang kasaysayan o pagpapalit ng pangalan ng cooperative. Ang mga petsa sa timeline ay para sa komunidad ng Southville 7.',
-    'Read the ADB publication, “Southville 7: Making Resettlement Work”': 'Basahin ang ADB report: “Southville 7: Making Resettlement Work”',
     'Our Foundation': 'Mga Gabay Namin',
     'What Guides Us': 'Mga Prinsipyong Sinusunod Namin',
     'To provide accessible financial services.': 'Magbigay ng serbisyong pinansyal na madaling ma-access.',
@@ -333,18 +328,6 @@ const tagalog: Record<string, string> = {
     'Are you sure you want to delete all read notifications? This action cannot be undone.': 'Sigurado ka bang buburahin ang lahat ng nabasang notification? Hindi na ito maibabalik.',
     'Delete Notification': 'Burahin ang Notification',
     'Are you sure you want to delete this notification?': 'Sigurado ka bang buburahin ang notification na ito?',
-    'The Calauan Housing Project': 'Housing Project sa Calauan',
-    'The site that would become Southville 7 was completed as a housing project for government employees.': 'Natapos ang housing project para sa mga empleyado ng gobyerno sa lugar na naging Southville 7.',
-    'The site becomes Southville 7': 'Naging Southville 7 ang lugar',
-    'The site began welcoming families from outside Calauan, including families displaced by a major fire and infrastructure projects. It was renamed Southville 7 as it shifted toward housing relocated informal settlers.': 'Tumanggap ang lugar ng mga pamilyang mula sa labas ng Calauan, kasama ang nawalan ng bahay dahil sa malaking sunog at mga proyekto sa imprastraktura. Pinangalanan itong Southville 7 nang gamitin ito para sa mga pamilyang inilipat.',
-    'Families displaced by Typhoon Ondoy': 'Mga pamilyang naapektuhan ng Bagyong Ondoy',
-    'Southville 7 opened to thousands of families affected by the typhoon. The National Housing Authority and ABS-CBN Lingkod Kapamilya Foundation began working together on community management and support.': 'Libo-libong pamilyang naapektuhan ng bagyo ang lumipat sa Southville 7. Nagtulungan ang National Housing Authority at ABS-CBN Lingkod Kapamilya Foundation sa pamamahala at suporta sa komunidad.',
-    'Partnerships for community development': 'Mga partner para sa pag-unlad ng komunidad',
-    'The Asian Development Bank’s Japan Fund for Poverty Reduction approved a grant supporting community integration, partnerships, innovation, and social entrepreneurship.': 'Nagbigay ng grant ang Japan Fund for Poverty Reduction ng Asian Development Bank para sa mga programang tutulong sa pagtutulungan, mga bagong ideya, at maliliit na negosyo sa komunidad.',
-    'Local livelihood initiatives': 'Mga programa sa hanapbuhay',
-    'Community partners launched the Community Innovation Fund to help residents build small businesses and strengthen self-help capacity.': 'Sinimulan ng mga partner sa komunidad ang Community Innovation Fund para tulungan ang mga residente na magtayo ng maliliit na negosyo.',
-    'Community water partnership': 'Pagtutulungan para sa malinis na tubig',
-    'Construction of communal water stations was completed in March, and clean water began flowing in May. Homeowners’ associations took part in operating the stations, which also generated income for community activities.': 'Natapos ang mga water station noong Marso at nagsimulang dumaloy ang malinis na tubig noong Mayo. Tumulong ang mga homeowners’ association sa pagpapatakbo nito, at nakatulong din ito sa pagpondo ng mga gawain sa komunidad.',
     'Integrity': 'Tapat na Serbisyo',
     'Honesty in all dealings': 'Tapat sa lahat ng transaksyon',
     'Member-Centric': 'Member Muna',
@@ -375,7 +358,7 @@ const tagalog: Record<string, string> = {
     "Your registration is pending approval. You'll be notified once approved.": 'Naghihintay pa ng approval ang registration mo. Makakatanggap ka ng notification kapag na-approve na.',
     'Go to Login': 'Pumunta sa Login',
     'Membership Application': 'Application para Maging Member',
-    'Join Settlers Credit Cooperative and become part of our growing community': 'Sumali sa Settlers Credit Cooperative at maging bahagi ng aming komunidad.',
+    'Join our cooperative and become part of our growing community': 'Sumali sa aming cooperative at maging bahagi ng lumalagong komunidad.',
     'Membership Requirements': 'Mga Kailangan para Maging Member',
     'Minimum Share Capital:': 'Minimum na Share Capital:',
     'Processing Fee:': 'Bayad sa pag-process:',
@@ -596,7 +579,7 @@ interface LanguageContextValue {
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
-const storageKey = 'settlers-language';
+const storageKey = 'coop-language';
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
     const [language, setLanguage] = useState<Language>(() => {

@@ -335,7 +335,9 @@ class SecurityOtpService
             default => 'security verification',
         };
 
-        return "Settlers CC: Your {$label} OTP is {$otpCode}. Valid for 10 mins. Never share this.";
+        $prefix = config('cooperative.sms_prefix');
+
+        return "{$prefix}: Your {$label} OTP is {$otpCode}. Valid for 10 mins. Never share this.";
     }
 
     public function userCanReceiveSms(User $user): bool

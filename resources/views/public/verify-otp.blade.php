@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="/images/Logo.png">
-    <title>Verify Device - {{ config('app.name', 'Settlers Credit Cooperative') }}</title>
+    <link rel="icon" type="image/png" href="{{ config('cooperative.logo_url', '/images/Logo.png') }}">
+    <title>Verify Device - {{ config('cooperative.name') }}</title>
     @vite(['resources/css/app.css'])
 </head>
 <body class="public-page min-h-screen flex items-center justify-center px-4 py-6">

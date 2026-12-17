@@ -10,7 +10,7 @@
     <p><strong>Loan reference:</strong> {{ $loan->loan_number }}</p>
     <p><strong>Requested amount:</strong> ₱{{ number_format((float) $loan->loan_amount, 2) }}</p>
 
-    <p>You can sign in to Settlers Credit Cooperative to review your loan details.</p>
+    <p>You can sign in to {{ config('cooperative.name') }} to review your loan details.</p>
 
-    <p>Best regards,<br><strong>Settlers Credit Cooperative</strong></p>
+    <p>Best regards,<br><strong>{{ config('cooperative.name') }}</strong></p>
 @endsection

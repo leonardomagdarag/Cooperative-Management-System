@@ -28,7 +28,7 @@ class BranchSeeder extends Seeder
                 'barangay' => 'Mabacan',
                 'street' => 'Purok 3, Sitio Maligaya',
                 'contact_number' => '(049) 564-2210',
-                'email' => 'mainoffice@settlerscredit.coop',
+                'email' => 'mainoffice@cooperative.example',
             ],
             [
                 'code' => 'BR000002',
@@ -37,7 +37,7 @@ class BranchSeeder extends Seeder
                 'barangay' => 'Prinza',
                 'street' => 'Barangay Hall, Prinza',
                 'contact_number' => '(049) 564-2230',
-                'email' => 'branchoffice@settlerscredit.coop',
+                'email' => 'branchoffice@cooperative.example',
             ],
         ];
 

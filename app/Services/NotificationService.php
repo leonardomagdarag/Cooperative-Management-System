@@ -659,7 +659,8 @@ class NotificationService
             }
         }
 
-        $this->safeSendSecuritySms($user, "Settlers CC Alert: A new login was detected on your account from IP: {$ipAddress}.");
+        $prefix = config('cooperative.sms_prefix');
+        $this->safeSendSecuritySms($user, "{$prefix} Alert: A new login was detected on your account from IP: {$ipAddress}.");
     }
 
     public function notifyNewDeviceLogin(User $user, string $ipAddress, string $otpStatus): void
@@ -689,7 +690,8 @@ class NotificationService
             }
         }
 
-        $this->safeSendSecuritySms($user, "Settlers CC Alert: We detected {$attempts} failed login attempts from IP: {$ipAddress}. If this wasn't you, secure your account.");
+        $prefix = config('cooperative.sms_prefix');
+        $this->safeSendSecuritySms($user, "{$prefix} Alert: We detected {$attempts} failed login attempts from IP: {$ipAddress}. If this wasn't you, secure your account.");
     }
 
     public function notifyPasswordChanged(User $user, bool $sendEmail = true): void
@@ -711,7 +713,8 @@ class NotificationService
             }
         }
 
-        $this->safeSendSecuritySms($user, "Settlers CC Alert: Your account password was changed. Contact support immediately if this wasn't you.");
+        $prefix = config('cooperative.sms_prefix');
+        $this->safeSendSecuritySms($user, "{$prefix} Alert: Your account password was changed. Contact support immediately if this wasn't you.");
     }
 
     public function notifyEmailChanged(User $user, string $newEmail, bool $sendEmail = true): void
@@ -733,7 +736,8 @@ class NotificationService
             }
         }
 
-        $this->safeSendSecuritySms($user, "Settlers CC Alert: Your account email was changed to {$newEmail}. Contact support if this wasn't you.");
+        $prefix = config('cooperative.sms_prefix');
+        $this->safeSendSecuritySms($user, "{$prefix} Alert: Your account email was changed to {$newEmail}. Contact support if this wasn't you.");
     }
 
     public function notifyEmailVerification(User $user): void

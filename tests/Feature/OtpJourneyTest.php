@@ -271,7 +271,7 @@ test('verification SMS to an unverified phone number sends inline', function () 
     $sms->shouldReceive('isEnabled')->once()->andReturn(true);
     $sms->shouldReceive('send')
         ->once()
-        ->with('09171234567', 'Settlers CC: Your phone verification OTP is 123456. Valid for 10 mins. Never share this.')
+        ->with('09171234567', config('cooperative.sms_prefix').': Your phone verification OTP is 123456. Valid for 10 mins. Never share this.')
         ->andReturn(true);
     app()->instance(TextBeeService::class, $sms);
     Queue::fake();

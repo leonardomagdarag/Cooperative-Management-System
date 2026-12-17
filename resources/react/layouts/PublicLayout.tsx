@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import { brand } from '../lib/brand';
 
 export default function PublicLayout() {
     const { t } = useLanguage();
@@ -118,11 +119,11 @@ export default function PublicLayout() {
                                 className="rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 shrink-0"
                                 style={{ width: logoSize, height: logoSize }}
                             >
-                                <img src="/images/Logo.png" alt="Settlers Logo" className="w-full h-full object-cover" width="48" height="48" />
+                                <img src={brand.logoUrl} alt={`${brand.shortName} Logo`} className="w-full h-full object-cover" width="48" height="48" />
                             </div>
                             <div className="transition-all duration-300">
-                                <h1 className="font-extrabold text-slate-900 transition-all duration-300" style={{ fontSize: headingSize, lineHeight: headingLine }}>Settlers</h1>
-                                <p className="text-xs font-medium text-emerald-700 transition-all duration-300" style={{ opacity: subtitleOpacity, maxHeight: subtitleOpacity ? '1rem' : 0 }}>Credit Cooperative</p>
+                                <h1 className="font-extrabold text-slate-900 transition-all duration-300" style={{ fontSize: headingSize, lineHeight: headingLine }}>{brand.shortName}</h1>
+                                <p className="text-xs font-medium text-emerald-700 transition-all duration-300" style={{ opacity: subtitleOpacity, maxHeight: subtitleOpacity ? '1rem' : 0 }}>{brand.tagline}</p>
                             </div>
                         </Link>
 
@@ -193,11 +194,11 @@ export default function PublicLayout() {
                         <div>
                             <div className="flex items-center gap-3 mb-6">
                                 <div className="rounded-full overflow-hidden flex items-center justify-center bg-white p-1" style={{ width: '3.5rem', height: '3.5rem' }}>
-                                    <img src="/images/Logo.png" alt="Settlers Logo" className="w-full h-full object-cover" />
+                                    <img src={brand.logoUrl} alt={`${brand.shortName} Logo`} className="w-full h-full object-cover" />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-extrabold text-white">Settlers</h3>
-                                    <p className="text-xs font-medium text-emerald-300">Credit Cooperative</p>
+                                    <h3 className="text-xl font-extrabold text-white">{brand.shortName}</h3>
+                                    <p className="text-xs font-medium text-emerald-300">{brand.tagline}</p>
                                 </div>
                             </div>
                             <p className="max-w-sm text-sm leading-relaxed text-slate-400">
@@ -239,7 +240,7 @@ export default function PublicLayout() {
                                 <i className="fas fa-shield-halved text-xs"></i>{t('Privacy Policy')}
                             </button>
                         </div>
-                        <p className="text-center text-slate-500 text-sm">&copy; {new Date().getFullYear()} Settlers Credit Cooperative. All rights reserved.</p>
+                        <p className="text-center text-slate-500 text-sm">&copy; {new Date().getFullYear()} {brand.name}. All rights reserved.</p>
                     </div>
                 </div>
             </footer>

@@ -6,6 +6,7 @@ import AddressSelector, { type AddressValues } from '../../components/AddressSel
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import HelpTip from '../../components/ui/HelpTip';
+import { brand } from '../../lib/brand';
 import TutorialDrawer from '../../components/TutorialDrawer';
 import { TutorialProvider, useOptionalTutorial } from '../../contexts/TutorialContext';
 
@@ -218,7 +219,7 @@ function ProfileCompletionContent() {
                     </div>
                     <div className="text-center">
                         <div className="mb-4 flex justify-center">
-                            <img src="/images/Logo.png" alt="Settlers Logo" className="h-16 w-16 rounded-full object-cover shadow-sm" />
+                            <img src={brand.logoUrl} alt={`${brand.shortName} Logo`} className="h-16 w-16 rounded-full object-cover shadow-sm" />
                         </div>
                         <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{t('Complete Your Profile')}</h1>
                         <p className="mt-2 text-sm text-gray-600">{t('Your membership is approved! Fill in the missing details below to finish setting up your account.')}</p>

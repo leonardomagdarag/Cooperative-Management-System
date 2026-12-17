@@ -10,6 +10,7 @@ import StepCircles from './StepCircles';
 import ReceiptQR from '../../components/ReceiptQR';
 import ReasonSelector from '../../components/ui/ReasonSelector';
 import { WITHDRAWAL_REASONS } from '../../lib/reasonOptions';
+import { brand } from '../../lib/brand';
 
 interface AvailabilityFlags {
     global?: boolean;
@@ -381,7 +382,7 @@ export default function WithdrawalWizard({ onComplete, onRequestClose, selectedM
 
                     <div className="bg-gray-50 rounded-lg p-6 mb-4 space-y-3 border-2 border-dashed border-gray-300">
                         <div className="text-center pb-3 border-b border-gray-300">
-                            <h5 className="font-bold text-gray-900">Settlers Credit Cooperative</h5>
+                            <h5 className="font-bold text-gray-900">{brand.name}</h5>
                             <p className="text-sm text-gray-600">Official Receipt</p>
                         </div>
 

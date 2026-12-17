@@ -102,13 +102,13 @@
 <body>
     <div class="email-container">
         <div class="header">
-            <h1>Settlers Credit Cooperative</h1>
+            <h1>{{ config('cooperative.name') }}</h1>
         </div>
         <div class="content">
             @yield('content')
         </div>
         <div class="footer">
-            <p>© {{ date('Y') }} Settlers Credit Cooperative. All rights reserved.</p>
+            <p>© {{ date('Y') }} {{ config('cooperative.name') }}. All rights reserved.</p>
             <p>This is an automated message. Please do not reply to this email.</p>
         </div>
     </div>

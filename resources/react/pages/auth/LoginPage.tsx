@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import TurnstileWidget, { TurnstileWidgetRef } from '../../components/TurnstileWidget';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { brand } from '../../lib/brand';
 
 const loginSchema = z.object({
     email: z.string().min(1, 'Please enter your email or phone number'),
@@ -81,7 +82,7 @@ export default function LoginPage() {
                 <div className="p-5 sm:p-6">
                     <div className="text-center mb-4">
                         <div className="mb-3 flex justify-center">
-                            <FallbackImage src="/images/Logo.png" alt="Settlers Logo" className="h-12 w-12 rounded-full object-cover shadow-sm" />
+                            <FallbackImage src={brand.logoUrl} alt={`${brand.shortName} Logo`} className="h-12 w-12 rounded-full object-cover shadow-sm" />
                         </div>
                         <h1 className="mb-1 text-2xl font-medium text-slate-900">{t('Welcome back')}</h1>
                         <p className="text-sm text-slate-600">

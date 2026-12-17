@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatMultilineText } from '../../lib/format';
+import { brand } from '../../lib/brand';
 
 export default function HomePage() {
     return (
@@ -36,7 +37,7 @@ function HeroSection() {
                 <div className="max-w-3xl">
                     
                     <h1 className="mb-6 text-5xl font-medium leading-tight text-white md:text-7xl">
-                        Settlers Credit Cooperative
+                        {brand.name}
                     </h1>
                     <p className="mb-8 max-w-2xl text-lg leading-8 text-white/90 md:text-xl">
                         {t(home.hero_subtitle || 'Building stronger communities through accessible, member-driven financial services.')}
@@ -70,7 +71,7 @@ function AboutPreview() {
                     <span className="public-eyebrow mb-4">{t('About the cooperative')}</span>
                     <h2 className="public-heading mb-5 text-3xl md:text-5xl">{t('Built around member progress')}</h2>
                     <p className="public-copy mb-5 text-lg text-left md:text-center">
-                        {t(about.about1 || 'Settlers Credit Cooperative is a member-owned financial institution dedicated to providing accessible savings, credit, and financial services to our community.')}
+                        {t(about.about1 || 'Our cooperative is a member-owned financial institution dedicated to providing accessible savings, credit, and financial services to our community.')}
                     </p>
                     <p className="public-copy mb-8 text-lg text-left md:text-center">
                         {t(about.about2 || 'We believe in empowering our members through cooperative principles, transparent governance, and community-driven growth.')}
@@ -253,7 +254,7 @@ function ContactSection() {
                                     <div>
                                         <h4 className="font-semibold text-gray-900 mb-1">Address</h4>
                                         <a href="#googlemaps" className="text-slate-700 hover:text-slate-900">
-                                            {contact.address || 'Settlers, Philippines'}
+                                            {contact.address || brand.address}
                                         </a>
                                     </div>
                                 </div>
@@ -272,7 +273,7 @@ function ContactSection() {
                                     </div>
                                     <div>
                                         <h4 className="font-semibold text-gray-900 mb-1">Email</h4>
-                                        <a href="#gmail" className="text-slate-700 hover:text-slate-900">{contact.email || 'info@settlerscoop.com'}</a>
+                                        <a href="#gmail" className="text-slate-700 hover:text-slate-900">{contact.email || brand.email}</a>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4">

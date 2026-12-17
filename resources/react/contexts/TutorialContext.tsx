@@ -35,11 +35,11 @@ interface TutorialContextValue {
 const TutorialContext = createContext<TutorialContextValue | null>(null);
 
 function completedStorageKey(userId: number | string) {
-    return `settlers-tutorials-completed-v1-${userId}`;
+    return `coop-tutorials-completed-v1-${userId}`;
 }
 
 function welcomeStorageKey(userId: number | string) {
-    return `settlers-tutorial-welcome-seen-v1-${userId}`;
+    return `coop-tutorial-welcome-seen-v1-${userId}`;
 }
 
 function readCompleted(userId?: number): string[] {
@@ -243,7 +243,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
             overlayClickBehavior: 'close',
             stagePadding: 8,
             stageRadius: 12,
-            popoverClass: 'settlers-tour-popover',
+            popoverClass: 'coop-tour-popover',
             nextBtnText: t('Next'),
             prevBtnText: t('Previous'),
             doneBtnText: t('Done'),

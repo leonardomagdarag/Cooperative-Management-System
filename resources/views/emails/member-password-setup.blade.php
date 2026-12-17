@@ -1,7 +1,7 @@
 @extends('emails.layout')
 
 @section('content')
-    <h2>Welcome to Settlers Credit Cooperative</h2>
+    <h2>Welcome to {{ config('cooperative.name') }}</h2>
 
     <p>Hello <strong>{{ $memberName }}</strong>,</p>
 

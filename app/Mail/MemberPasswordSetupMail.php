@@ -19,7 +19,7 @@ class MemberPasswordSetupMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Set your Settlers Credit Cooperative password');
+        return new Envelope(subject: 'Set your '.config('cooperative.name').' password');
     }
 
     public function content(): Content

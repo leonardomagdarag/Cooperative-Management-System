@@ -9,7 +9,7 @@
 
     <p>Dear Member,</p>
 
-    <p>We have a new announcement from Settlers Credit Cooperative:</p>
+    <p>We have a new announcement from {{ config('cooperative.name') }}:</p>
 
     <div style="background-color: #f8fafc; padding: 20px; border-radius: 6px; margin: 20px 0;">
         {!! nl2br(e($announcement->content)) !!}
@@ -31,6 +31,6 @@
 
     <p>
         Best regards,<br>
-        <strong>Settlers Credit Cooperative</strong>
+        <strong>{{ config('cooperative.name') }}</strong>
     </p>
 @endsection
