@@ -43,10 +43,29 @@ export interface OffsiteStatus {
     object_lock?: ObjectLockConfig;
 }
 
+export interface BackupVerificationResult {
+    status: 'passed' | 'failed';
+    archive: string | null;
+    checked_files: number | null;
+    table_counts: Record<string, number> | null;
+    created_backup?: boolean;
+    message: string;
+    checked_at: string;
+    duration_ms?: number;
+    triggered_by?: string | null;
+}
+
+export interface BackupVerificationStatus {
+    configured: boolean;
+    database: string | null;
+    last_result: BackupVerificationResult | null;
+}
+
 export interface BackupSettings {
     tiers: Record<BackupTier, BackupTierInfo>;
     daily_time: string;
     offsite: OffsiteStatus;
+    verification?: BackupVerificationStatus;
 }
 
 export interface BackupTierList {
@@ -91,6 +110,10 @@ export async function cleanupBackup(tier: BackupTier) {
 
 export async function testOffsiteStorage() {
     return api.post('/api/backups/offsite/test');
+}
+
+export async function verifyBackupRestore(options: { create_backup?: boolean; archive?: string } = {}) {
+    return api.post('/api/backups/verify', options);
 }
 
 export function backupDownloadUrl(tier: string, path: string) {

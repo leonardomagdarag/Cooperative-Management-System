@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -25,6 +27,12 @@ use Spatie\Backup\Config\Config;
 use Spatie\Backup\Tasks\Cleanup\CleanupStrategy;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
+use Wnx\LaravelBackupRestore\Actions\CleanupLocalBackupAction;
+use Wnx\LaravelBackupRestore\Actions\DecompressBackupAction;
+use Wnx\LaravelBackupRestore\Actions\DownloadBackupAction;
+use Wnx\LaravelBackupRestore\Actions\ImportDumpAction;
+use Wnx\LaravelBackupRestore\Actions\ResetDatabaseAction;
+use Wnx\LaravelBackupRestore\PendingRestore;
 
 class BackupService
 {
@@ -1009,7 +1017,275 @@ class BackupService
             'tiers' => $tiers,
             'daily_time' => SystemSetting::get('backup_daily_time', self::DEFAULT_DAILY_TIME),
             'offsite' => $offsite,
+            'verification' => $this->verificationStatus(),
         ];
+    }
+
+    /**
+     * Current isolated restore-verification configuration state and latest test outcome.
+     *
+     * @return array<string, mixed>
+     */
+    public function verificationStatus(): array
+    {
+        $verification = config('database.connections.restore_verification');
+        $production = config('database.connections.'.config('database.default'));
+
+        $configured = ($verification['driver'] ?? null) === 'mysql'
+            && filled($verification['database'] ?? null)
+            && filled($verification['username'] ?? null)
+            && filled($verification['password'] ?? null)
+            && ($verification['database'] ?? null) !== ($production['database'] ?? null)
+            && ($verification['username'] ?? null) !== ($production['username'] ?? null);
+
+        $raw = SystemSetting::get('backup_restore_verification_status');
+        $lastResult = is_array($raw)
+            ? $raw
+            : (is_string($raw) && $raw !== '' ? json_decode($raw, true) : null);
+
+        return [
+            'configured' => $configured,
+            'database' => $configured ? (string) $verification['database'] : null,
+            'last_result' => is_array($lastResult) ? $lastResult : null,
+        ];
+    }
+
+    /**
+     * Optionally create a fresh local daily backup (`both` scope), restore it into the
+     * isolated verification database, check uploaded files & core tables, and persist outcome.
+     *
+     * @return array<string, mixed>
+     */
+    public function verifyRestore(?string $archive = null, bool $createBackup = false, Model|Authenticatable|null $actor = null): array
+    {
+        $startedAt = hrtime(true);
+        $run = null;
+        $pending = null;
+        $lock = Cache::store('backup_operations')->lock('backup-operation', 7200);
+        $locked = false;
+
+        try {
+            $this->assertIsolatedVerificationDatabase();
+
+            if (! $lock->get()) {
+                throw new RuntimeException('Another backup or restore operation is active.');
+            }
+            $locked = true;
+
+            if ($createBackup && $archive === null) {
+                $backupRun = BackupRun::create([
+                    'tier' => self::TIER_DAILY,
+                    'scope' => self::SCOPE_BOTH,
+                    'status' => 'running',
+                    'started_at' => now(),
+                    'triggered_by' => $actor instanceof User ? $actor->id : null,
+                ]);
+                $this->executeRun($backupRun, $actor);
+                $backupRun->refresh();
+                if ($backupRun->status !== 'success' || blank($backupRun->filename)) {
+                    throw new RuntimeException($backupRun->message ?: 'Creating the verification backup failed.');
+                }
+                $archive = $backupRun->filename;
+                $run = $backupRun;
+            } else {
+                $archive = $this->selectVerificationArchive($archive);
+                $run = BackupRun::query()->where('filename', $archive)->first();
+            }
+
+            if (! Storage::disk('local_backups')->exists($archive)) {
+                throw new RuntimeException('The selected local backup archive is missing.');
+            }
+
+            // Use the dedicated verification connection only; production DB, uploads, and
+            // maintenance state remain untouched.
+            $pending = PendingRestore::make(
+                disk: 'local_backups',
+                backup: $archive,
+                connection: 'restore_verification',
+                backupPassword: $this->archivePassword(),
+            );
+            app(DownloadBackupAction::class)->execute($pending);
+            app(DecompressBackupAction::class)->execute($pending);
+
+            $files = $pending->getAbsolutePathToLocalDecompressedBackup().DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'public';
+            if (! is_dir($files)) {
+                throw new RuntimeException('The archive has no public files directory.');
+            }
+            $fileCount = $this->checkVerificationFiles($files);
+            if ($pending->getAvailableDbDumps()->isEmpty()) {
+                throw new RuntimeException('The archive has no database dump.');
+            }
+
+            app(ResetDatabaseAction::class)->execute($pending);
+            app(ImportDumpAction::class)->execute($pending);
+
+            $tableCounts = [];
+            foreach (['users', 'loans', 'transactions'] as $table) {
+                if (! DB::connection('restore_verification')->getSchemaBuilder()->hasTable($table)) {
+                    throw new RuntimeException("The restored database is missing the {$table} table.");
+                }
+                $tableCounts[$table] = DB::connection('restore_verification')->table($table)->count();
+            }
+
+            $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
+            $result = [
+                'status' => 'passed',
+                'archive' => $archive,
+                'checked_files' => $fileCount,
+                'table_counts' => $tableCounts,
+                'created_backup' => $createBackup,
+                'message' => "Restore drill passed for {$archive}; checked {$fileCount} files and three key tables.",
+                'checked_at' => now()->toIso8601String(),
+                'duration_ms' => $durationMs,
+                'triggered_by' => $actor instanceof User ? $actor->email : null,
+            ];
+
+            $this->recordVerificationResult($result);
+
+            try {
+                $this->auditLogService->log('backup.restore_verified', 'Backup passed an isolated restore drill.', 'backup', $run, $actor, [
+                    'file' => $archive,
+                    'checked_files' => $fileCount,
+                    'table_counts' => $tableCounts,
+                    'created_backup' => $createBackup,
+                ]);
+            } catch (Throwable) {
+                // Recording the audit trail must not alter the verification result.
+            }
+
+            return $result;
+        } catch (Throwable $e) {
+            $secrets = array_filter([
+                config('database.connections.restore_verification.password'),
+                $pending?->backupPassword,
+            ], fn ($secret) => is_string($secret) && $secret !== '');
+            $message = str_replace($secrets, '[redacted]', $this->operatorMessage($e));
+
+            $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
+            $result = [
+                'status' => 'failed',
+                'archive' => $archive,
+                'checked_files' => null,
+                'table_counts' => null,
+                'created_backup' => $createBackup,
+                'message' => $message,
+                'checked_at' => now()->toIso8601String(),
+                'duration_ms' => $durationMs,
+                'triggered_by' => $actor instanceof User ? $actor->email : null,
+            ];
+
+            $this->recordVerificationResult($result);
+
+            try {
+                $this->auditLogService->log('backup.restore_verification_failed', 'Isolated backup restore drill failed.', 'backup', $run, $actor, [
+                    'file' => $archive,
+                    'error' => $message,
+                    'created_backup' => $createBackup,
+                ]);
+            } catch (Throwable) {
+                // The primary failure may be a database outage.
+            }
+
+            try {
+                $this->backupNotificationService->notifyRestoreEvent(
+                    $this->backupNotificationService->administratorEmails()->all(),
+                    'Backup restore drill failed',
+                    'A complete daily backup could not be verified in the isolated restore database. Review the backup and verification environment.',
+                    ['archive' => basename((string) $archive), 'error' => $message],
+                );
+            } catch (Throwable) {
+                // Preserve the primary failure result.
+            }
+
+            return $result;
+        } finally {
+            try {
+                if ($pending !== null) {
+                    app(CleanupLocalBackupAction::class)->execute($pending);
+                    Storage::disk($pending->restoreDisk)->delete($pending->getPathToLocalCompressedBackup());
+                }
+            } finally {
+                if ($locked) {
+                    $lock->release();
+                }
+            }
+        }
+    }
+
+    private function recordVerificationResult(array $result): void
+    {
+        try {
+            SystemSetting::set(
+                'backup_restore_verification_status',
+                json_encode($result, JSON_UNESCAPED_SLASHES),
+                'json',
+                'backup'
+            );
+        } catch (Throwable) {
+            // Do not mask the primary verification error if settings table is unreachable.
+        }
+    }
+
+    private function selectVerificationArchive(?string $requested): string
+    {
+        $base = (string) config('backup.backup.name');
+        if ($requested !== null && $requested !== '') {
+            $pattern = '#^'.preg_quote($base, '#').'/backup-daily-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.zip$#';
+            if (preg_match($pattern, $requested) !== 1) {
+                throw new RuntimeException('Select a dated daily archive on the local backup disk.');
+            }
+
+            return $requested;
+        }
+
+        $archives = collect(Storage::disk('local_backups')->allFiles($base))
+            ->filter(fn (string $path) => preg_match('#^'.preg_quote($base, '#').'/backup-daily-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.zip$#', $path) === 1)
+            ->sort()
+            ->values();
+
+        return $archives->last() ?? throw new RuntimeException('No dated daily backup archive was found.');
+    }
+
+    private function assertIsolatedVerificationDatabase(): void
+    {
+        $verification = config('database.connections.restore_verification');
+        $production = config('database.connections.'.config('database.default'));
+
+        if (($verification['driver'] ?? null) !== 'mysql'
+            || blank($verification['database'] ?? null)
+            || blank($verification['username'] ?? null)
+            || blank($verification['password'] ?? null)
+            || ($verification['database'] ?? null) === ($production['database'] ?? null)
+            || ($verification['username'] ?? null) === ($production['username'] ?? null)) {
+            throw new RuntimeException('Configure a separate MySQL database and distinct restricted account for restore verification.');
+        }
+
+        $actualDatabase = DB::connection('restore_verification')->selectOne('select database() as name')->name ?? null;
+        if ($actualDatabase !== $verification['database'] || $actualDatabase === DB::connection()->getDatabaseName()) {
+            throw new RuntimeException('Restore verification connection does not point to the expected isolated database.');
+        }
+
+        if (in_array($production['driver'] ?? null, ['mysql', 'mariadb'], true)) {
+            $verificationAccount = DB::connection('restore_verification')->selectOne('select current_user() as name')->name ?? null;
+            $productionAccount = DB::connection()->selectOne('select current_user() as name')->name ?? null;
+            if ($verificationAccount === $productionAccount) {
+                throw new RuntimeException('Restore verification is using the production MySQL account.');
+            }
+        }
+    }
+
+    private function checkVerificationFiles(string $directory): int
+    {
+        $count = 0;
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (! $file->isFile() || hash_file('sha256', $file->getPathname()) === false) {
+                throw new RuntimeException('An archived public file could not be read.');
+            }
+            $count++;
+        }
+
+        return $count;
     }
 
     /**
@@ -1140,6 +1416,9 @@ class BackupService
         }
         if (str_contains(strtolower($message), 'mysqldump') && str_contains(strtolower($message), 'not found')) {
             return 'mysqldump is unavailable. Verify DB_DUMP_BINARY_PATH points to its directory and the worker can read it.';
+        }
+        if (str_contains(strtolower($message), "'mysql'") && str_contains(strtolower($message), 'not recognized')) {
+            return 'mysql client binary is unavailable. Verify DB_DUMP_BINARY_PATH points to the MySQL bin directory.';
         }
 
         return Str::limit($message, 2000);

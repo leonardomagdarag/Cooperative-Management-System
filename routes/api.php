@@ -351,6 +351,7 @@ Route::middleware(['web', 'auth:web', 'otp.verified', 'verified'])->group(functi
     Route::get('/backups/runs', [BackupController::class, 'runs']);
     Route::put('/backups/settings', [BackupController::class, 'updateSettings']);
     Route::post('/backups/offsite/test', [BackupController::class, 'testOffsite']);
+    Route::post('/backups/verify', [BackupController::class, 'verify']);
     Route::post('/backups/{tier}/run', [BackupController::class, 'run']);
     Route::post('/backups/{tier}/cleanup', [BackupController::class, 'cleanup']);
     Route::get('/backups/{tier}/download', [BackupController::class, 'download']);
