@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
     $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
     $this->accountant = User::where('email', 'cooperative-fixture+accountant@gmail.com')->firstOrFail();
-    $this->member = User::where('email', 'cooperative-fixture+arjay.ramos@gmail.com')->firstOrFail();
+    $this->member = User::where('email', 'arjay.ramos@gmail.com')->firstOrFail();
 });
 
 test('auth user endpoint reflects officer permission overrides in permissions array', function () {

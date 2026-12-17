@@ -10,7 +10,7 @@ beforeEach(function () {
     $this->seed(UserSeeder::class);
     $this->seed(SystemSettingSeeder::class);
 
-    $this->member = User::where('email', 'cooperative-fixture+arjay.ramos@gmail.com')->firstOrFail();
+    $this->member = User::where('email', 'arjay.ramos@gmail.com')->firstOrFail();
     $this->manager = User::where('email', 'cooperative-fixture+manager@gmail.com')->firstOrFail();
 });
 
